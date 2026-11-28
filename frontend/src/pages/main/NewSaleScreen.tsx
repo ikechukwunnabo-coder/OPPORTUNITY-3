@@ -1,0 +1,189 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useFieldArray, useForm } from 'react-hook-form'
+import { useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { z } from 'zod'
+import { useBusiness } from '../../api/businesses'
+import { useCustomers } from '../../api/customers'
+import { useProducts } from '../../api/products'
+import { useCreateSale } from '../../api/sales'
+import { FormErrorSummary, RhfInput, RhfSelect } from '../../components/common'
+import { Button, Card, Icon } from '../../components/ui'
+import { PageHeader } from '../../components/screens'
+import { idempotencyKey } from '../../lib/format'
+
+const amount = z.string().regex(/^\d+(\.\d{1,2})?$/, 'Enter a valid amount.')
+
+const schema = z.object({
+  customer: z.string().optional(),
+  items: z
+    .array(
+      z.object({
+        product: z.string().min(1, 'Choose a product.'),
+        quantity: z.string().regex(/^\d+(\.\d{1,3})?$/, 'Enter a valid quantity.'),
+        unit_price: amount,
+      }),
+    )
+    .min(1, 'Add at least one product.'),
+  amount_paid: z.union([z.literal(''), amount]),
+  payment_method: z.string().optional(),
+  discount_amount: amount,
+  tax_amount: amount,
+  notes: z.string().optional(),
+})
+
+type Values = z.infer<typeof schema>
+
+export function NewSaleScreen() {
+  const navigate = useNavigate()
+  const business = useBusiness()
+  const products = useProducts({ page_size: 200, is_active: 'true' })
+  const customers = useCustomers({ page_size: 200, is_active: 'true' })
+  const createSale = useCreateSale()
+  const key = useMemo(() => idempotencyKey('sale'), [])
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      customer: '',
+      items: [{ product: '', quantity: '1', unit_price: '0' }],
+      amount_paid: '',
+      payment_method: 'cash',
+      discount_amount: '0',
+      tax_amount: '0',
+      notes: '',
+    },
+  })
+  const { fields, append, remove } = useFieldArray({ control, name: 'items' })
+
+  const onSubmit = handleSubmit(async (values) => {
+    const paid = Number(values.amount_paid || '0')
+    try {
+      const sale = await createSale.mutateAsync({
+        customer: values.customer || undefined,
+        items: values.items.map((item) => ({
+          product: item.product,
+          quantity: item.quantity,
+          unit_price: item.unit_price,
+        })),
+        payments:
+          paid > 0
+            ? [
+                {
+                  amount: values.amount_paid as string,
+                  method: values.payment_method || 'cash',
+                  idempotency_key: `${key}-payment`,
+                },
+              ]
+            : [],
+        discount_amount: values.discount_amount,
+        tax_amount: values.tax_amount,
+        currency: business.data?.currency ?? 'NGN',
+        notes: values.notes,
+        reference: `S-${key.slice(-8).toUpperCase()}`,
+        idempotency_key: key,
+      })
+      navigate(`/app/sales/${sale.id}`)
+    } catch {
+      return
+    }
+  })
+
+  const productOptions = (products.data?.results ?? []).map((product) => ({
+    value: product.id,
+    label: `${product.name} (${product.selling_price})`,
+  }))
+  const customerOptions = (customers.data?.results ?? []).map((customer) => ({
+    value: customer.id,
+    label: customer.name,
+  }))
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="New sale"
+        description="Record one or more products and any payment received at the point of sale."
+      />
+      <Card>
+        <form noValidate onSubmit={onSubmit} className="space-y-5">
+        <FormErrorSummary error={createSale.error} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <RhfSelect name="customer" label="Customer (optional)" register={register} errors={errors} options={customerOptions} />
+          <RhfInput name="discount_amount" label="Discount" register={register} errors={errors} />
+          <RhfInput name="tax_amount" label="Tax" register={register} errors={errors} />
+        </div>
+
+        <Card title="Items" description="Product, quantity, and selling price">
+          <div className="space-y-4">
+            {fields.map((field, index) => (
+              <div key={field.id} className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr_auto]">
+                <RhfSelect
+                  name={`items.${index}.product`}
+                  label={`Product ${index + 1}`}
+                  register={register}
+                  errors={errors}
+                  options={productOptions}
+                  required
+                />
+                <RhfInput
+                  name={`items.${index}.quantity`}
+                  label="Quantity"
+                  register={register}
+                  errors={errors}
+                  required
+                />
+                <RhfInput
+                  name={`items.${index}.unit_price`}
+                  label="Unit price"
+                  register={register}
+                  errors={errors}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => remove(index)}
+                  disabled={fields.length === 1}
+                  aria-label={`Remove item ${index + 1}`}
+                  className="mt-7 flex h-11 w-11 items-center justify-center rounded-lg text-error hover:bg-error/10 disabled:opacity-40"
+                >
+                  <Icon name="close" size={18} />
+                </button>
+              </div>
+            ))}
+            <Button variant="secondary" onClick={() => append({ product: '', quantity: '1', unit_price: '0' })}>
+              <Icon name="plus" size={16} />
+              Add item
+            </Button>
+          </div>
+        </Card>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <RhfInput name="amount_paid" label="Amount paid now" register={register} errors={errors} />
+          <RhfSelect
+            name="payment_method"
+            label="Payment method"
+            register={register}
+            errors={errors}
+            options={[
+              { value: 'cash', label: 'Cash' },
+              { value: 'bank_transfer', label: 'Bank transfer' },
+              { value: 'pos', label: 'POS' },
+              { value: 'other', label: 'Other' },
+            ]}
+          />
+        </div>
+
+        <RhfInput name="notes" label="Notes (optional)" register={register} errors={errors} />
+
+        <Button type="submit" loading={isSubmitting || createSale.isPending}>
+          Record sale
+        </Button>
+        </form>
+      </Card>
+    </div>
+  )
+}

@@ -1,0 +1,62 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiGet, apiPatch, apiPost } from '../lib/apiClient'
+import { queryKeys } from '../lib/queryClient'
+import type { Business, BusinessSettings } from '../types/api'
+
+export type BusinessRegisterInput = {
+  name: string
+  currency?: string
+  timezone?: string
+  business_type?: string
+  email?: string
+  phone?: string
+  address?: string
+}
+export type BusinessUpdateInput = Partial<Business>
+export type BusinessSettingsInput = Partial<BusinessSettings & { currency?: string; timezone?: string }>
+
+export const businessesApi = {
+  register: (payload: BusinessRegisterInput) => apiPost<Business>('businesses/register/', payload),
+  me: () => apiGet<Business>('businesses/me/'),
+  settings: () => apiGet<BusinessSettings>('businesses/settings/'),
+  update: (payload: BusinessUpdateInput) => apiPatch<Business>('businesses/me/', payload),
+  updateSettings: (payload: BusinessSettingsInput) => apiPatch<BusinessSettings>('businesses/settings/', payload),
+}
+
+export function useBusiness() {
+  return useQuery({ queryKey: queryKeys.businesses.me(), queryFn: businessesApi.me })
+}
+
+export function useBusinessSettings() {
+  return useQuery({ queryKey: queryKeys.businesses.settings(), queryFn: businessesApi.settings })
+}
+
+export function useRegisterBusiness() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: businessesApi.register,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.businesses.all })
+    },
+  })
+}
+
+export function useUpdateBusiness() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: businessesApi.update,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.businesses.all })
+    },
+  })
+}
+
+export function useUpdateBusinessSettings() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: businessesApi.updateSettings,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.businesses.all })
+    },
+  })
+}
