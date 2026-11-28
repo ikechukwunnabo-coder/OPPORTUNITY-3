@@ -7,6 +7,32 @@ from django.utils import timezone
 
 MONEY_ZERO = Decimal('0.00')
 QUANTITY_ZERO = Decimal('0.000')
+SENSITIVE_KEYS = {
+    'password',
+    'new_password',
+    'old_password',
+    'password_confirm',
+    'confirm_password',
+    'token',
+    'access_token',
+    'refresh_token',
+    'secret',
+    'secret_key',
+    'api_key',
+    'authorization',
+}
+REDACTED = '[REDACTED]'
+
+
+def sanitize_changes(value):
+    if isinstance(value, dict):
+        return {
+            key: REDACTED if str(key).strip().lower() in SENSITIVE_KEYS else sanitize_changes(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [sanitize_changes(item) for item in value]
+    return value
 
 
 def generate_reference(prefix, model=None, business=None):
@@ -41,7 +67,7 @@ def log_action(business, user, action, entity_type, entity_id=None, changes=None
         action=action,
         entity_type=entity_type,
         entity_id=entity_id,
-        changes=changes or {},
+        changes=sanitize_changes(changes or {}),
         ip_address=ip_address,
         user_agent=user_agent,
     )

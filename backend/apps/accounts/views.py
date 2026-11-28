@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import authenticate, logout
@@ -12,6 +13,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.models import User
+from apps.accounts.throttles import (
+    LoginRateThrottle,
+    PasswordResetConfirmRateThrottle,
+    PasswordResetRateThrottle,
+    RegisterRateThrottle,
+    VerifyEmailRateThrottle,
+)
+from apps.accounts.tokens import issue_token
 from apps.common.exceptions import require_fields
 from apps.common.services import log_action
 
@@ -29,6 +38,7 @@ from .serializers import (
 class RegisterView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [RegisterRateThrottle]
 
     def post(self, request):
         require_fields(request.data, ('email', 'username', 'password'))
@@ -42,6 +52,7 @@ class RegisterView(APIView):
 class LoginView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [LoginRateThrottle]
 
     def post(self, request):
         require_fields(request.data, ('email', 'password'))
@@ -54,7 +65,7 @@ class LoginView(APIView):
         )
         if user is None:
             raise AuthenticationFailed('Invalid email or password.')
-        token, _ = Token.objects.get_or_create(user=user)
+        token = issue_token(user)
         return Response({'token': token.key, 'user': UserProfileSerializer(user).data})
 
 
@@ -70,6 +81,7 @@ class LogoutView(APIView):
 class PasswordResetRequestView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [PasswordResetRateThrottle]
 
     def post(self, request):
         require_fields(request.data, ('email',))
@@ -91,7 +103,7 @@ class PasswordResetRequestView(APIView):
                 'Reset your SMARTBIZ password',
                 (
                     'Use this link to reset your password: '
-                    f'https://example.com/password-reset-confirm?token={token}'
+                    f'{settings.PASSWORD_RESET_URL_TEMPLATE.format(token=token)}'
                 ),
                 settings.DEFAULT_FROM_EMAIL,
                 [user.email],
@@ -111,6 +123,7 @@ class PasswordResetRequestView(APIView):
 class PasswordResetConfirmView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [PasswordResetConfirmRateThrottle]
 
     def post(self, request):
         require_fields(request.data, ('token', 'new_password'))
@@ -119,8 +132,13 @@ class PasswordResetConfirmView(APIView):
         user = User.objects.filter(
             password_reset_token=serializer.validated_data['token']
         ).first()
+        timeout_seconds = int(getattr(settings, 'PASSWORD_RESET_TIMEOUT_SECONDS', 3600))
         if user is None:
             raise ValidationError({'token': 'Invalid or expired password reset token.'})
+        sent_at = user.password_reset_sent_at
+        if sent_at is None or timezone.now() - sent_at > timedelta(seconds=timeout_seconds):
+            raise ValidationError({'token': 'Invalid or expired password reset token.'})
+        Token.objects.filter(user=user).delete()
         user.set_password(serializer.validated_data['new_password'])
         user.password_reset_token = None
         user.password_reset_sent_at = None
@@ -139,6 +157,7 @@ class PasswordResetConfirmView(APIView):
 class VerifyEmailView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [VerifyEmailRateThrottle]
 
     def post(self, request):
         require_fields(request.data, ('token',))

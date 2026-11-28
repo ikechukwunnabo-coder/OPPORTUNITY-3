@@ -333,3 +333,31 @@ def test_cogs_after_purchase_price_change(auth_client, business, product, user):
     assert profit.status_code == status.HTTP_200_OK
     expected_cogs = Decimal('100.00') + Decimal(str(second_item.unit_cost))
     assert Decimal(profit.json()['cost_of_goods_sold']) == expected_cogs
+
+
+def test_sales_csv_export_is_filtered_and_business_scoped(
+    auth_client, other_auth_client, business, other_business, report_data
+):
+    response = auth_client.get(
+        '/api/reports/sales-export/?date_from=2026-01-01&date_to=2026-01-31'
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response['Content-Type'].startswith('text/csv')
+    assert 'attachment;' in response['Content-Disposition']
+    rows = response.content.decode('utf-8').splitlines()
+    assert rows[0] == (
+        'reference,sale_date,customer,status,total_amount,paid_amount,balance_amount'
+    )
+    assert any('RPT-JAN-001' in row for row in rows)
+    assert any('RPT-JAN-002' in row for row in rows)
+    assert not any('RPT-FEB-001' in row for row in rows)
+
+    denied = auth_client.get(
+        f'/api/reports/sales-export/?business={other_business.id}'
+    )
+    assert denied.status_code == status.HTTP_403_FORBIDDEN
+
+    other_rows = other_auth_client.get('/api/reports/sales-export/')
+    assert other_rows.status_code == status.HTTP_200_OK
+    assert len(other_rows.content.decode('utf-8').splitlines()) == 1

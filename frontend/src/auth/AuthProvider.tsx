@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PropsWithChildren } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { apiGet, apiPost, clearSession, getToken, setToken, USER_STORAGE_KEY } from '../lib/apiClient'
+import { APIError, apiGet, apiPost, clearSession, getToken, setToken, USER_STORAGE_KEY } from '../lib/apiClient'
 import type { User } from '../types/api'
 import { AuthContext } from './authContext'
 
@@ -44,7 +44,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setAuthUser(me)
       setIsHydrating(false)
       return me
-    } catch {
+    } catch (error) {
+      if (error instanceof APIError && error.status === 0) {
+        const cachedToken = getToken()
+        const cachedUser = storedUser()
+        setAuthToken(cachedToken)
+        setAuthUser(cachedUser)
+        setIsHydrating(false)
+        return cachedUser
+      }
+      clearSession()
       setAuthToken(null)
       setAuthUser(null)
       setIsHydrating(false)

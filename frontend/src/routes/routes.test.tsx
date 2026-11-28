@@ -22,6 +22,7 @@ const expectedHeadings: Record<string, string> = {
   '/app/products/new': 'Add product',
   '/app/products/:id/edit': 'Edit product',
   '/app/inventory': 'Inventory overview',
+  '/app/inventory/opening': 'Record opening stock',
   '/app/inventory/adjustments': 'Adjust stock',
   '/app/expenses': 'Expenses',
   '/app/expenses/new': 'Add expense',
@@ -39,7 +40,7 @@ describe('screen routes', () => {
   it('covers every route in routeMeta', () => {
     const configured = [...authRoutes, ...onboardingRoutes, ...mainRoutes].map((route) => route.path)
     expect(configured.sort()).toEqual(allRoutes.map((route) => route.path).sort())
-    expect(configured).toHaveLength(29)
+    expect(configured).toHaveLength(30)
   })
 
   it.each(allRoutes.map((route) => route.path))('renders %s', async (path) => {

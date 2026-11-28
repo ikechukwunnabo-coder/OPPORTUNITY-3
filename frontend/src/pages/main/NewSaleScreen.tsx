@@ -29,8 +29,12 @@ const schema = z.object({
       }),
     )
     .min(1, 'Add at least one product.'),
-  amount_paid: z.union([z.literal(''), amount]),
-  payment_method: z.string().optional(),
+  payments: z.array(
+    z.object({
+      amount: z.union([z.literal(''), amount]),
+      method: z.string(),
+    }),
+  ),
   discount_amount: amount,
   tax_amount: amount,
   notes: z.string().optional(),
@@ -61,14 +65,14 @@ export function NewSaleScreen() {
     defaultValues: {
       customer: '',
       items: [{ product: '', quantity: '1', unit_price: '0' }],
-      amount_paid: '',
-      payment_method: 'cash',
+      payments: [{ amount: '', method: 'cash' }],
       discount_amount: '0',
       tax_amount: '0',
       notes: '',
     },
   })
   const { fields, append, remove } = useFieldArray({ control, name: 'items' })
+  const { fields: paymentFields, append: appendPayment, remove: removePayment } = useFieldArray({ control, name: 'payments' })
 
   useEffect(() => {
     if (isOnline) return
@@ -81,7 +85,13 @@ export function NewSaleScreen() {
   }, [business.data?.id, isOnline])
 
   const onSubmit = handleSubmit(async (values) => {
-    const paid = Number(values.amount_paid || '0')
+    const payments = values.payments
+      .filter((payment) => Number(payment.amount || '0') > 0)
+      .map((payment, index) => ({
+        amount: payment.amount as string,
+        method: payment.method || 'cash',
+        idempotency_key: `${key}-payment-${index}`,
+      }))
     const payload = {
       customer: values.customer || undefined,
       items: values.items.map((item) => ({
@@ -89,16 +99,7 @@ export function NewSaleScreen() {
         quantity: item.quantity,
         unit_price: item.unit_price,
       })),
-      payments:
-        paid > 0
-          ? [
-              {
-                amount: values.amount_paid as string,
-                method: values.payment_method || 'cash',
-                idempotency_key: `${key}-payment`,
-              },
-            ]
-          : [],
+      payments,
       discount_amount: values.discount_amount,
       tax_amount: values.tax_amount,
       currency: isOnline ? business.data?.currency ?? 'NGN' : cachedCurrency,
@@ -195,21 +196,45 @@ export function NewSaleScreen() {
           </div>
         </Card>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <RhfInput name="amount_paid" label="Amount paid now" register={register} errors={errors} />
-          <RhfSelect
-            name="payment_method"
-            label="Payment method"
-            register={register}
-            errors={errors}
-            options={[
-              { value: 'cash', label: 'Cash' },
-              { value: 'bank_transfer', label: 'Bank transfer' },
-              { value: 'pos', label: 'POS' },
-              { value: 'other', label: 'Other' },
-            ]}
-          />
-        </div>
+        <Card title="Payments" description="Leave amounts blank for a credit sale. Add another payment if the customer paid in parts.">
+          <div className="space-y-4">
+            {paymentFields.map((field, index) => (
+              <div key={field.id} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
+                <RhfInput
+                  name={`payments.${index}.amount`}
+                  label={`Payment ${index + 1} amount`}
+                  register={register}
+                  errors={errors}
+                />
+                <RhfSelect
+                  name={`payments.${index}.method`}
+                  label={`Payment ${index + 1} method`}
+                  register={register}
+                  errors={errors}
+                  options={[
+                    { value: 'cash', label: 'Cash' },
+                    { value: 'bank_transfer', label: 'Bank transfer' },
+                    { value: 'pos', label: 'POS' },
+                    { value: 'other', label: 'Other' },
+                  ]}
+                />
+                <button
+                  type="button"
+                  onClick={() => removePayment(index)}
+                  disabled={paymentFields.length === 1}
+                  aria-label={`Remove payment ${index + 1}`}
+                  className="mt-7 flex h-11 w-11 items-center justify-center rounded-lg text-error hover:bg-error/10 disabled:opacity-40"
+                >
+                  <Icon name="close" size={18} />
+                </button>
+              </div>
+            ))}
+            <Button type="button" onClick={() => appendPayment({ amount: '', method: 'cash' })}>
+              <Icon name="plus" size={16} />
+              Add payment
+            </Button>
+          </div>
+        </Card>
 
         <RhfInput name="notes" label="Notes (optional)" register={register} errors={errors} />
 

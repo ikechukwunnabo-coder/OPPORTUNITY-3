@@ -3,10 +3,18 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { useBusiness } from '../../api/businesses'
-import { useCustomerDebts, useExpenseSummary, useInventorySummary, useProfitAndLoss, useSalesSummary } from '../../api/reports'
+import {
+  reportsApi,
+  useCustomerDebts,
+  useExpenseSummary,
+  useInventorySummary,
+  useProfitAndLoss,
+  useSalesSummary,
+} from '../../api/reports'
 import { FormErrorSummary, QueryState, RhfInput } from '../../components/common'
 import { PageHeader } from '../../components/screens'
-import { Button, Card, DataTable, type Column } from '../../components/ui'
+import { Button, Card, DataTable, useToast, type Column } from '../../components/ui'
+import { errorMessage } from '../../lib/apiClient'
 import { formatMoney, monthEndISO, monthStartISO } from '../../lib/format'
 
 const schema = z
@@ -25,7 +33,9 @@ type LowStockRow = { id: string; name: string; stock: string; reorder_level: str
 
 export function ReportsScreen() {
   const business = useBusiness()
+  const toast = useToast()
   const currency = business.data?.currency ?? 'NGN'
+  const [exporting, setExporting] = useState(false)
   const [filters, setFilters] = useState<Values>({ date_from: monthStartISO(), date_to: monthEndISO() })
   const {
     register,
@@ -49,9 +59,34 @@ export function ReportsScreen() {
     { key: 'reorder_level', label: 'Reorder at', align: 'right' },
   ]
 
+  const exportCsv = async () => {
+    setExporting(true)
+    try {
+      const blob = await reportsApi.salesCsv(filters)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `smartbiz-sales-${filters.date_from}-to-${filters.date_to}.csv`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toast.notify('Sales CSV downloaded.')
+    } catch (error) {
+      toast.notify(errorMessage(error))
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader title="Reports" description="Live sales, expense, stock, debt, and profit figures." />
+      <Card title="Export" description="Download the filtered sales rows as a CSV file.">
+        <Button type="button" loading={exporting} onClick={() => void exportCsv()}>
+          Export sales CSV
+        </Button>
+      </Card>
       <Card title="Report period">
         <form noValidate onSubmit={handleSubmit(setFilters)} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <RhfInput name="date_from" label="From" type="date" register={register} errors={errors} required />

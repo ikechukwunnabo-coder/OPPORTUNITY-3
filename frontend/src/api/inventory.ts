@@ -55,3 +55,15 @@ export function useCreateAdjustment() {
     },
   })
 }
+
+export function useCreateOpeningStock() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: inventoryApi.openingStock,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.products.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reports.inventory() })
+    },
+  })
+}

@@ -109,6 +109,7 @@ Phase 3 exposes the full SMARTBIZ REST API using Django REST Framework. All endp
 | `GET` | `/api/reports/customer-debts/` | Outstanding customer debt report. |
 | `GET` | `/api/reports/profit-and-loss/` | Gross profit, operating expenses and operating profit. |
 | `GET` | `/api/reports/dashboard/` | Consolidated dashboard metrics and recent transactions. |
+| `GET` | `/api/reports/sales-export/` | CSV sales export filtered by `date_from` and `date_to`; returns `text/csv; charset=utf-8` with a `Content-Disposition: attachment; filename="smartbiz-sales-{business.slug}.csv"` header. |
 
 ## Sync and audit
 

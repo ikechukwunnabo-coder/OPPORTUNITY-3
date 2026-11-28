@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { apiGet } from '../lib/apiClient'
+import { apiDownload, apiGet } from '../lib/apiClient'
 import { queryKeys } from '../lib/queryClient'
 import { toQueryString } from '../lib/queryParams'
 import type {
@@ -20,6 +20,8 @@ export const reportsApi = {
   customerDebts: () => apiGet<CustomerDebtsReport>('reports/customer-debts/'),
   profitAndLoss: (filters: ReportFilters = {}) => apiGet<ProfitAndLossReport>(`reports/profit-and-loss/${toQueryString(filters)}`),
   dashboard: () => apiGet<DashboardReport>('reports/dashboard/'),
+  salesCsv: (filters: ReportFilters = {}) =>
+    apiDownload(`reports/sales-export/${toQueryString(filters)}`),
 }
 
 export function useSalesSummary(filters: ReportFilters = {}) {

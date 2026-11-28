@@ -110,6 +110,28 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return payload as T
 }
 
+export async function apiDownload(path: string, options: Omit<RequestOptions, 'body'> = {}): Promise<Blob> {
+  const { skipAuth = false, headers, ...rest } = options
+  const token = skipAuth ? null : getToken()
+  const requestHeaders = new Headers(headers)
+  requestHeaders.set('Accept', 'application/json')
+  if (token) requestHeaders.set('Authorization', `Token ${token}`)
+
+  let response: Response
+  try {
+    response = await fetch(apiUrl(path), { ...rest, headers: requestHeaders })
+  } catch {
+    throw new APIError('Unable to reach the server. Check your connection and try again.', 0, 'network_error')
+  }
+
+  if (!response.ok) {
+    const payload = parsePayload(await response.text())
+    if (response.status === 401 && !skipAuth) clearSession()
+    throw toAPIError(response.status, payload)
+  }
+  return response.blob()
+}
+
 export function apiGet<T>(path: string, options?: RequestOptions): Promise<T> {
   return apiRequest<T>(path, { ...options, method: 'GET' })
 }

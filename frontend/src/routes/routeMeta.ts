@@ -16,6 +16,7 @@ export const mainRoutes: RouteMeta[] = [
   { path: '/app/products/new', label: 'Add product', group: 'operations', icon: 'plus' },
   { path: '/app/products/:id/edit', label: 'Edit product', group: 'operations', icon: 'products' },
   { path: '/app/inventory', label: 'Inventory', group: 'operations', icon: 'inventory' },
+  { path: '/app/inventory/opening', label: 'Opening stock', group: 'operations', icon: 'inventory' },
   { path: '/app/inventory/adjustments', label: 'Adjust stock', group: 'operations', icon: 'inventory' },
   { path: '/app/expenses', label: 'Expenses', group: 'operations', icon: 'expenses' },
   { path: '/app/expenses/new', label: 'Add expense', group: 'operations', icon: 'plus' },

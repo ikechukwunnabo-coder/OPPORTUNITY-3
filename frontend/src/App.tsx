@@ -25,6 +25,7 @@ import { AddProductScreen } from './pages/main/AddProductScreen'
 import { EditProductScreen } from './pages/main/EditProductScreen'
 import { InventoryOverviewScreen } from './pages/main/InventoryOverviewScreen'
 import { InventoryAdjustmentsScreen } from './pages/main/InventoryAdjustmentsScreen'
+import { OpeningStockScreen } from './pages/main/OpeningStockScreen'
 import { ExpenseListScreen } from './pages/main/ExpenseListScreen'
 import { AddExpenseScreen } from './pages/main/AddExpenseScreen'
 import { CustomerListScreen } from './pages/main/CustomerListScreen'
@@ -64,6 +65,7 @@ function App() {
                 <Route path="/app/products/new" element={<AddProductScreen />} />
                 <Route path="/app/products/:id/edit" element={<EditProductScreen />} />
                 <Route path="/app/inventory" element={<InventoryOverviewScreen />} />
+                <Route path="/app/inventory/opening" element={<OpeningStockScreen />} />
                 <Route path="/app/inventory/adjustments" element={<InventoryAdjustmentsScreen />} />
                 <Route path="/app/expenses" element={<ExpenseListScreen />} />
                 <Route path="/app/expenses/new" element={<AddExpenseScreen />} />

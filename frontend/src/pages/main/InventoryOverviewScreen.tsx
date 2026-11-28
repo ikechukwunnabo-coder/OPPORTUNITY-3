@@ -1,13 +1,15 @@
+import { useNavigate } from 'react-router-dom'
 import { useBusiness } from '../../api/businesses'
 import { useInventoryMovements, useLowStock } from '../../api/inventory'
 import { useProducts } from '../../api/products'
 import { QueryState } from '../../components/common'
 import { PageHeader } from '../../components/screens'
-import { Card, DataTable, StatusPill, type Column } from '../../components/ui'
+import { Button, Card, DataTable, StatusPill, type Column } from '../../components/ui'
 import { formatDate, formatMoney } from '../../lib/format'
 import type { InventoryMovement, Product } from '../../types/api'
 
 export function InventoryOverviewScreen() {
+  const navigate = useNavigate()
   const business = useBusiness()
   const products = useProducts({ page_size: 50 })
   const lowStock = useLowStock()
@@ -44,6 +46,9 @@ export function InventoryOverviewScreen() {
         title="Inventory overview"
         description="Current stock levels and the movement history behind them."
       />
+      <div className="flex justify-end">
+        <Button onClick={() => navigate('/app/inventory/opening')}>Record opening stock</Button>
+      </div>
       <QueryState query={products} loadingLabel="Loading stock levels">
         <Card title="Stock by product" description="Live quantities from your product catalogue">
           <DataTable

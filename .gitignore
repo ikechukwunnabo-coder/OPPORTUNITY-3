@@ -2,6 +2,13 @@ node_modules/
 dist/
 build/
 coverage/
+frontend/coverage/
+frontend/e2e/.auth/
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/
+backend/.coverage
+backend/htmlcov/
 .env
 .env.*
 !.env.example

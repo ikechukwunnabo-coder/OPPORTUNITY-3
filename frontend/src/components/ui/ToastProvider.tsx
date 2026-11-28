@@ -37,7 +37,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
             role="status"
             className="pointer-events-auto flex items-start gap-3 rounded-card border border-navy/10 bg-white p-3 shadow-lift"
           >
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success/10 text-success">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success/10 text-[#0F6E3E]">
               <Icon name="check" size={16} />
             </span>
             <p className="flex-1 text-sm text-deep-navy">{toast.message}</p>

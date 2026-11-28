@@ -1,8 +1,13 @@
+import csv
+import io
+
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.http import HttpResponse
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import IsBusinessMember
+from apps.sales.models import Sale
 from apps.reports.serializers import (
     ReportQuerySerializer,
     decimal_to_string,
@@ -53,6 +58,50 @@ class ReportView(APIView):
 class SalesSummaryView(ReportView):
     service = staticmethod(sales_summary)
     accepts_dates = True
+
+
+class SalesCsvExportView(ReportView):
+    def get(self, request, *args, **kwargs):
+        serializer = ReportQuerySerializer(
+            data=request.query_params,
+            context={'request': request, 'view': self},
+        )
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        business = resolve_report_business(request, data.get('business'))
+        sales = Sale.objects.filter(business=business, status='completed').select_related('customer')
+        if data.get('date_from'):
+            sales = sales.filter(sale_date__gte=data['date_from'])
+        if data.get('date_to'):
+            sales = sales.filter(sale_date__date__lte=data['date_to'])
+
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow([
+            'reference',
+            'sale_date',
+            'customer',
+            'status',
+            'total_amount',
+            'paid_amount',
+            'balance_amount',
+        ])
+        for sale in sales.order_by('sale_date', 'reference'):
+            writer.writerow([
+                sale.reference,
+                sale.sale_date.isoformat(),
+                sale.customer.name if sale.customer else '',
+                sale.status,
+                str(sale.total_amount),
+                str(sale.paid_amount),
+                str(sale.balance_amount),
+            ])
+
+        response = HttpResponse(output.getvalue(), content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = (
+            f'attachment; filename="smartbiz-sales-{business.slug}.csv"'
+        )
+        return response
 
 
 class ExpenseSummaryView(ReportView):

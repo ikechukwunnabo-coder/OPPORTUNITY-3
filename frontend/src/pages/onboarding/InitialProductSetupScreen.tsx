@@ -7,6 +7,7 @@ import { useCreateProduct } from '../../api/products'
 import { FormErrorSummary, RhfInput } from '../../components/common'
 import { Button, useToast } from '../../components/ui'
 import { OnboardingShell } from '../../components/layout/OnboardingShell'
+import { idempotencyKey } from '../../lib/format'
 import { clearSetup, readSetup } from '../../lib/onboarding'
 
 const schema = z.object({
@@ -45,6 +46,7 @@ export function InitialProductSetupScreen() {
       })
       await createProduct.mutateAsync({
         name: values.productName,
+        sku: idempotencyKey('SKU').slice(-12).toUpperCase(),
         selling_price: values.price,
         cost_price: '0',
         stock_quantity: values.stock,

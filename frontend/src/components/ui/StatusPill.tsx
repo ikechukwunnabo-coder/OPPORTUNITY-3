@@ -4,7 +4,7 @@ type Variant = 'neutral' | 'success' | 'warning' | 'error' | 'gold'
 
 const variants: Record<Variant, string> = {
   neutral: 'bg-navy/5 text-navy',
-  success: 'bg-success/10 text-success',
+  success: 'bg-success/10 text-[#0F6E3E]',
   warning: 'bg-warning/15 text-deep-navy',
   error: 'bg-error/10 text-error',
   gold: 'bg-gold/20 text-deep-navy',
