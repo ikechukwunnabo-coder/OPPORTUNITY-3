@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { queryClient } from './lib/queryClient'
+import { OfflineSyncProvider } from './offline/OfflineSyncProvider'
 import { ToastProvider } from './components/ui'
 import { AppShell } from './components/layout/AppShell'
 import { LoginScreen } from './pages/auth/LoginScreen'
@@ -39,6 +40,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <OfflineSyncProvider>
         <ToastProvider>
           <Routes>
             <Route path="/" element={<Navigate to="/app/dashboard" replace />} />
@@ -78,6 +80,7 @@ function App() {
             <Route path="*" element={<Navigate to="/app/dashboard" replace />} />
           </Routes>
         </ToastProvider>
+        </OfflineSyncProvider>
       </AuthProvider>
     </QueryClientProvider>
   )

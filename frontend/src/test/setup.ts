@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto'
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../lib/apiClient'

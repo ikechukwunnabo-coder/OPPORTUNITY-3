@@ -1,0 +1,37 @@
+{
+  "name": "SMARTBIZ – Track Sales. Control Stock. Know Your Profit.",
+  "short_name": "SMARTBIZ",
+  "description": "Offline-first sales, inventory and profit tracking for Nigerian small businesses.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8F5EE",
+  "theme_color": "#142B4A",
+  "icons": [
+    {
+      "src": "/icons/smartbiz-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/smartbiz-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/smartbiz-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/smartbiz-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

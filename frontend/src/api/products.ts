@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiGet, apiPatch, apiPost } from '../lib/apiClient'
 import { queryKeys } from '../lib/queryClient'
 import { listPath } from '../lib/queryParams'
+import { cacheCategories, cacheProducts } from '../offline/store'
 import type { ListParams, Paginated, Product, ProductCategory } from '../types/api'
 
 export type ProductInput = {
@@ -20,9 +21,17 @@ export type ProductInput = {
 }
 
 export const productsApi = {
-  list: (params: ListParams) => apiGet<Paginated<Product>>(listPath('products/products', params)),
+  list: async (params: ListParams) => {
+    const result = await apiGet<Paginated<Product>>(listPath('products/products', params))
+    if (result.results?.length) void cacheProducts(result.results[0].business, result.results).catch(() => undefined)
+    return result
+  },
   detail: (id: string) => apiGet<Product>(`products/products/${id}/`),
-  categories: () => apiGet<Paginated<ProductCategory>>('products/categories/?page_size=200'),
+  categories: async () => {
+    const result = await apiGet<Paginated<ProductCategory>>('products/categories/?page_size=200')
+    if (result.results?.length) void cacheCategories(result.results[0].business, result.results).catch(() => undefined)
+    return result
+  },
   create: (payload: ProductInput) => apiPost<Product>('products/products/', payload),
   update: (id: string, payload: Partial<ProductInput>) => apiPatch<Product>(`products/products/${id}/`, payload),
 }

@@ -114,10 +114,13 @@ Phase 3 exposes the full SMARTBIZ REST API using Django REST Framework. All endp
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET`, `POST` | `/api/sync/operations/` | Queue foundation for offline operations. |
-| `GET` | `/api/sync/operations/{id}/` | Retrieve queued operation. |
+| `GET`, `POST` | `/api/sync/operations/` | Record or replay server acknowledgements for offline operations. Repeating an idempotency key returns the existing scoped record with HTTP 200; using a key owned by another business returns HTTP 403. |
+| `GET`, `PATCH`, `DELETE` | `/api/sync/operations/{id}/` | Retrieve or update a queued operation. |
+| `POST` | `/api/sync/operations/{id}/retry/` | Mark an operation pending and increment attempts. |
 | `GET` | `/api/audit/logs/` | List audit logs with filtering. |
 | `GET` | `/api/audit/logs/{id}/` | Retrieve audit log. |
+
+The complete offline queue, retry, conflict and acknowledgement protocol is documented in `docs/SYNC_PROTOCOL.md`.
 
 ## Conventions
 

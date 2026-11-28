@@ -63,9 +63,9 @@ class SyncOperationSerializer(BusinessWritableSerializerMixin, serializers.Model
         read_only_fields = ('id', 'queued_at', 'created_at', 'updated_at')
 
     def validate_idempotency_key(self, value):
-        existing = SyncOperation.objects.filter(idempotency_key=value)
-        if self.instance is not None:
-            existing = existing.exclude(pk=self.instance.pk)
+        if self.instance is None:
+            return value
+        existing = SyncOperation.objects.filter(idempotency_key=value).exclude(pk=self.instance.pk)
         if existing.exists():
             raise serializers.ValidationError('A sync operation with this key already exists.')
         return value

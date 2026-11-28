@@ -22,6 +22,7 @@ type ListPageProps<T> = {
   caption: string
   pagination?: ReactNode
   children?: ReactNode
+  sourceLabel?: string
 }
 
 export function ListPage<T extends { id: string }>({
@@ -34,6 +35,7 @@ export function ListPage<T extends { id: string }>({
   caption,
   pagination,
   children,
+  sourceLabel = 'Live',
 }: ListPageProps<T>) {
   const navigate = useNavigate()
 
@@ -63,10 +65,12 @@ export function ListPage<T extends { id: string }>({
         }
       />
       {children}
-      <Card title="Records" description="Live records from your workspace">
+      <Card title="Records" description={`${sourceLabel} records from your workspace`}>
         <div className="mb-3 flex items-center justify-between gap-4">
           <p className="text-sm font-semibold text-deep-navy">{rows.length} records on this page</p>
-          <StatusPill>{rows.length === 0 ? 'Empty state' : 'Live'}</StatusPill>
+          <StatusPill variant={sourceLabel === 'Live' ? 'neutral' : 'warning'}>
+            {rows.length === 0 ? 'Empty state' : sourceLabel}
+          </StatusPill>
         </div>
         <DataTable columns={columns} rows={rows} emptyMessage={emptyMessage} caption={caption} />
         {pagination ? <div className="mt-4">{pagination}</div> : null}

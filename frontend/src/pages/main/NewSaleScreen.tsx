@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useFieldArray, useForm } from 'react-hook-form'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { useBusiness } from '../../api/businesses'
@@ -8,9 +8,13 @@ import { useCustomers } from '../../api/customers'
 import { useProducts } from '../../api/products'
 import { useCreateSale } from '../../api/sales'
 import { FormErrorSummary, RhfInput, RhfSelect } from '../../components/common'
-import { Button, Card, Icon } from '../../components/ui'
+import { Button, Card, Icon, useToast } from '../../components/ui'
 import { PageHeader } from '../../components/screens'
 import { idempotencyKey } from '../../lib/format'
+import { APIError } from '../../lib/apiClient'
+import { useOfflineSync } from '../../offline/offlineContext'
+import { getCachedBusiness, getCachedCustomers, getCachedProducts, recordOfflineSale } from '../../offline/store'
+import type { CachedCustomer, CachedProduct } from '../../offline/types'
 
 const amount = z.string().regex(/^\d+(\.\d{1,2})?$/, 'Enter a valid amount.')
 
@@ -36,8 +40,14 @@ type Values = z.infer<typeof schema>
 
 export function NewSaleScreen() {
   const navigate = useNavigate()
+  const toast = useToast()
+  const { isOnline } = useOfflineSync()
   const business = useBusiness()
   const products = useProducts({ page_size: 200, is_active: 'true' })
+  const [cachedProducts, setCachedProducts] = useState<CachedProduct[]>([])
+  const [cachedCustomers, setCachedCustomers] = useState<CachedCustomer[]>([])
+  const [cachedCurrency, setCachedCurrency] = useState('NGN')
+  const [cachedBusinessId, setCachedBusinessId] = useState('local-business')
   const customers = useCustomers({ page_size: 200, is_active: 'true' })
   const createSale = useCreateSale()
   const key = useMemo(() => idempotencyKey('sale'), [])
@@ -60,44 +70,68 @@ export function NewSaleScreen() {
   })
   const { fields, append, remove } = useFieldArray({ control, name: 'items' })
 
+  useEffect(() => {
+    if (isOnline) return
+    void getCachedProducts(business.data?.id).then(setCachedProducts)
+    void getCachedCustomers(business.data?.id).then(setCachedCustomers)
+    void getCachedBusiness().then((cached) => {
+      if (cached?.currency) setCachedCurrency(cached.currency)
+      if (cached?.id) setCachedBusinessId(cached.id)
+    })
+  }, [business.data?.id, isOnline])
+
   const onSubmit = handleSubmit(async (values) => {
     const paid = Number(values.amount_paid || '0')
-    try {
-      const sale = await createSale.mutateAsync({
-        customer: values.customer || undefined,
-        items: values.items.map((item) => ({
-          product: item.product,
-          quantity: item.quantity,
-          unit_price: item.unit_price,
-        })),
-        payments:
-          paid > 0
-            ? [
-                {
-                  amount: values.amount_paid as string,
-                  method: values.payment_method || 'cash',
-                  idempotency_key: `${key}-payment`,
-                },
-              ]
-            : [],
-        discount_amount: values.discount_amount,
-        tax_amount: values.tax_amount,
-        currency: business.data?.currency ?? 'NGN',
-        notes: values.notes,
-        reference: `S-${key.slice(-8).toUpperCase()}`,
-        idempotency_key: key,
-      })
-      navigate(`/app/sales/${sale.id}`)
-    } catch {
+    const payload = {
+      customer: values.customer || undefined,
+      items: values.items.map((item) => ({
+        product: item.product,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+      })),
+      payments:
+        paid > 0
+          ? [
+              {
+                amount: values.amount_paid as string,
+                method: values.payment_method || 'cash',
+                idempotency_key: `${key}-payment`,
+              },
+            ]
+          : [],
+      discount_amount: values.discount_amount,
+      tax_amount: values.tax_amount,
+      currency: isOnline ? business.data?.currency ?? 'NGN' : cachedCurrency,
+      notes: values.notes,
+      reference: `S-${key.slice(-8).toUpperCase()}`,
+      idempotency_key: key,
+    }
+    const queueOffline = async () => {
+      await recordOfflineSale(business.data?.id ?? cachedBusinessId, payload)
+      toast.notify('Sale saved on this device. It is pending synchronisation.')
+      navigate('/app/synchronization')
+    }
+    if (!isOnline) {
+      await queueOffline()
       return
+    }
+    try {
+      const sale = await createSale.mutateAsync(payload)
+      navigate(`/app/sales/${sale.id}`)
+    } catch (error) {
+      if (error instanceof APIError && error.status === 0) {
+        await queueOffline()
+      }
     }
   })
 
-  const productOptions = (products.data?.results ?? []).map((product) => ({
+  const availableProducts = isOnline ? products.data?.results ?? [] : cachedProducts
+  const productOptions = availableProducts.map((product) => ({
     value: product.id,
     label: `${product.name} (${product.selling_price})`,
   }))
-  const customerOptions = (customers.data?.results ?? []).map((customer) => ({
+  const availableCustomers = isOnline ? customers.data?.results ?? [] : cachedCustomers
+  const customerOptions = availableCustomers.map((customer) => ({
     value: customer.id,
     label: customer.name,
   }))

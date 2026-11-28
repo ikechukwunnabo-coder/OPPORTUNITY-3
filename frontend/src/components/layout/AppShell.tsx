@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Icon } from '../ui'
 import { useAuth } from '../../auth/authContext'
+import { useOfflineSync } from '../../offline/offlineContext'
 import { titleForPath } from '../../routes/routeMeta'
 import { BottomNav } from './BottomNav'
 import { Sidebar } from './Sidebar'
@@ -11,6 +12,8 @@ export function AppShell() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
+  const { counts, isOnline } = useOfflineSync()
+  const outstanding = counts.pending + counts.failed + counts.conflicts
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -43,6 +46,12 @@ export function AppShell() {
             >
               <Icon name="sync" size={17} />
               <span className="hidden lg:inline">Sync status</span>
+              {outstanding > 0 ? (
+                <span className="rounded-full bg-warning px-2 py-0.5 text-xs font-bold text-deep-navy">{outstanding}</span>
+              ) : null}
+              {!isOnline ? (
+                <span className="h-2 w-2 rounded-full bg-error" aria-label="Offline" />
+              ) : null}
             </Button>
 
             <Button onClick={() => navigate('/app/sales/new')} aria-label="New sale" className="h-10 px-2 sm:px-3">

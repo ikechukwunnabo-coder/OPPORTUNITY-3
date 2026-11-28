@@ -78,6 +78,31 @@ class TestSynchronizationApi:
         assert deleted.status_code == status.HTTP_204_NO_CONTENT
         assert not SyncOperation.objects.filter(id=operation_id).exists()
 
+    def test_duplicate_idempotency_key_is_safe(self, auth_client, operation_payload):
+        first = auth_client.post('/api/sync/operations/', operation_payload, format='json')
+        repeat = auth_client.post('/api/sync/operations/', operation_payload, format='json')
+
+        assert first.status_code == status.HTTP_201_CREATED
+        assert repeat.status_code == status.HTTP_200_OK
+        assert repeat.data['id'] == first.data['id']
+        assert SyncOperation.objects.filter(idempotency_key=operation_payload['idempotency_key']).count() == 1
+
+    def test_idempotency_key_cannot_be_reused_by_another_business(
+        self,
+        auth_client,
+        other_auth_client,
+        other_business,
+        operation_payload,
+    ):
+        assert auth_client.post('/api/sync/operations/', operation_payload, format='json').status_code == status.HTTP_201_CREATED
+        foreign_payload = dict(operation_payload)
+        foreign_payload['business'] = str(other_business.id)
+
+        assert (
+            other_auth_client.post('/api/sync/operations/', foreign_payload, format='json').status_code
+            == status.HTTP_403_FORBIDDEN
+        )
+
     def test_retry_increments_attempts_and_sets_pending(self, auth_client, sync_operation):
         response = auth_client.post(f'/api/sync/operations/{sync_operation.id}/retry/', {}, format='json')
 

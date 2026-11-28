@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiGet, apiPatch, apiPost } from '../lib/apiClient'
 import { queryKeys } from '../lib/queryClient'
+import { cacheBusiness } from '../offline/store'
 import type { Business, BusinessSettings } from '../types/api'
 
 export type BusinessRegisterInput = {
@@ -17,7 +18,11 @@ export type BusinessSettingsInput = Partial<BusinessSettings & { currency?: stri
 
 export const businessesApi = {
   register: (payload: BusinessRegisterInput) => apiPost<Business>('businesses/register/', payload),
-  me: () => apiGet<Business>('businesses/me/'),
+  me: async () => {
+    const business = await apiGet<Business>('businesses/me/')
+    if (business?.id) void cacheBusiness(business).catch(() => undefined)
+    return business
+  },
   settings: () => apiGet<BusinessSettings>('businesses/settings/'),
   update: (payload: BusinessUpdateInput) => apiPatch<Business>('businesses/me/', payload),
   updateSettings: (payload: BusinessSettingsInput) => apiPatch<BusinessSettings>('businesses/settings/', payload),

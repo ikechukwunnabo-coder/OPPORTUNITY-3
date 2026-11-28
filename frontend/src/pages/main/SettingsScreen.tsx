@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -9,6 +9,9 @@ import { useAuth } from '../../auth/authContext'
 import { FormErrorSummary, QueryState, RhfInput, RhfSelect } from '../../components/common'
 import { PageHeader } from '../../components/screens'
 import { Button, Card, useToast } from '../../components/ui'
+import { useOfflineSync } from '../../offline/offlineContext'
+import { getCachedBusiness } from '../../offline/store'
+import type { CachedBusiness } from '../../offline/types'
 
 const businessSchema = z.object({
   name: z.string().min(2, 'Business name is required.'),
@@ -52,11 +55,17 @@ export function SettingsScreen() {
   const navigate = useNavigate()
   const toast = useToast()
   const { user, refreshMe, logout } = useAuth()
+  const { isOnline } = useOfflineSync()
+  const [cachedBusiness, setCachedBusiness] = useState<CachedBusiness | undefined>()
   const business = useBusiness()
   const settings = useBusinessSettings()
   const updateBusiness = useUpdateBusiness()
   const updateSettings = useUpdateBusinessSettings()
   const updateProfile = useUpdateProfile()
+
+  useEffect(() => {
+    if (!isOnline) void getCachedBusiness().then(setCachedBusiness)
+  }, [isOnline])
 
   const businessForm = useForm<BusinessValues>({
     resolver: zodResolver(businessSchema),
@@ -78,16 +87,17 @@ export function SettingsScreen() {
   })
 
   useEffect(() => {
-    if (!business.data) return
+    const source = isOnline ? business.data : cachedBusiness
+    if (!source) return
     businessForm.reset({
-      name: business.data.name ?? '',
-      email: business.data.email ?? '',
-      phone: business.data.phone ?? '',
-      address: business.data.address ?? '',
-      currency: business.data.currency ?? 'NGN',
-      timezone: business.data.timezone ?? 'Africa/Lagos',
+      name: source.name ?? '',
+      email: source.email ?? '',
+      phone: source.phone ?? '',
+      address: source.address ?? '',
+      currency: source.currency ?? 'NGN',
+      timezone: source.timezone ?? 'Africa/Lagos',
     })
-  }, [business.data, businessForm])
+  }, [business.data, businessForm, cachedBusiness, isOnline])
 
   useEffect(() => {
     if (!settings.data) return
@@ -139,6 +149,47 @@ export function SettingsScreen() {
     }
   })
 
+  const settingsCard = (
+    <Card
+      title="Receipt and stock settings"
+      description={isOnline ? undefined : 'Offline changes are unavailable.'}
+    >
+      <form noValidate onSubmit={onSettingsSubmit} className="space-y-4">
+        <FormErrorSummary error={isOnline ? updateSettings.error : null} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <RhfInput name="low_stock_threshold" label="Default low stock threshold" register={settingsForm.register} errors={settingsForm.formState.errors} />
+          <RhfInput name="tax_rate" label="Tax rate (%)" register={settingsForm.register} errors={settingsForm.formState.errors} />
+          <RhfSelect name="tax_enabled" label="Tax enabled" register={settingsForm.register} errors={settingsForm.formState.errors} options={[{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]} />
+          <RhfInput name="invoice_prefix" label="Invoice prefix" register={settingsForm.register} errors={settingsForm.formState.errors} />
+          <div className="sm:col-span-2">
+            <RhfInput name="receipt_footer" label="Receipt footer" register={settingsForm.register} errors={settingsForm.formState.errors} />
+          </div>
+        </div>
+        <Button type="submit" loading={updateSettings.isPending} disabled={!isOnline}>Save settings</Button>
+      </form>
+    </Card>
+  )
+
+  const businessCard = (
+    <Card
+      title={isOnline ? 'Business details' : 'Cached business details'}
+      description={isOnline ? undefined : 'Offline copy. Saving requires a connection.'}
+    >
+      <form noValidate onSubmit={onBusinessSubmit} className="space-y-4">
+        <FormErrorSummary error={isOnline ? updateBusiness.error : null} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <RhfInput name="name" label="Business name" register={businessForm.register} errors={businessForm.formState.errors} required />
+          <RhfInput name="email" label="Email address" type="email" register={businessForm.register} errors={businessForm.formState.errors} />
+          <RhfInput name="phone" label="Phone number" register={businessForm.register} errors={businessForm.formState.errors} />
+          <RhfSelect name="currency" label="Currency" register={businessForm.register} errors={businessForm.formState.errors} options={currencyOptions} />
+          <RhfSelect name="timezone" label="Time zone" register={businessForm.register} errors={businessForm.formState.errors} options={timezoneOptions} />
+          <RhfInput name="address" label="Address" register={businessForm.register} errors={businessForm.formState.errors} />
+        </div>
+        <Button type="submit" loading={updateBusiness.isPending} disabled={!isOnline}>Save business details</Button>
+      </form>
+    </Card>
+  )
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -153,39 +204,8 @@ export function SettingsScreen() {
           </Button>
         }
       />
-      <QueryState query={business} loadingLabel="Loading business details">
-        <Card title="Business details">
-          <form noValidate onSubmit={onBusinessSubmit} className="space-y-4">
-            <FormErrorSummary error={updateBusiness.error} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <RhfInput name="name" label="Business name" register={businessForm.register} errors={businessForm.formState.errors} required />
-              <RhfInput name="email" label="Email address" type="email" register={businessForm.register} errors={businessForm.formState.errors} />
-              <RhfInput name="phone" label="Phone number" register={businessForm.register} errors={businessForm.formState.errors} />
-              <RhfSelect name="currency" label="Currency" register={businessForm.register} errors={businessForm.formState.errors} options={currencyOptions} />
-              <RhfSelect name="timezone" label="Time zone" register={businessForm.register} errors={businessForm.formState.errors} options={timezoneOptions} />
-              <RhfInput name="address" label="Address" register={businessForm.register} errors={businessForm.formState.errors} />
-            </div>
-            <Button type="submit" loading={updateBusiness.isPending}>Save business details</Button>
-          </form>
-        </Card>
-      </QueryState>
-      <QueryState query={settings} loadingLabel="Loading settings">
-        <Card title="Receipt and stock settings">
-          <form noValidate onSubmit={onSettingsSubmit} className="space-y-4">
-            <FormErrorSummary error={updateSettings.error} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <RhfInput name="low_stock_threshold" label="Default low stock threshold" register={settingsForm.register} errors={settingsForm.formState.errors} />
-              <RhfInput name="tax_rate" label="Tax rate (%)" register={settingsForm.register} errors={settingsForm.formState.errors} />
-              <RhfSelect name="tax_enabled" label="Tax enabled" register={settingsForm.register} errors={settingsForm.formState.errors} options={[{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]} />
-              <RhfInput name="invoice_prefix" label="Invoice prefix" register={settingsForm.register} errors={settingsForm.formState.errors} />
-              <div className="sm:col-span-2">
-                <RhfInput name="receipt_footer" label="Receipt footer" register={settingsForm.register} errors={settingsForm.formState.errors} />
-              </div>
-            </div>
-            <Button type="submit" loading={updateSettings.isPending}>Save settings</Button>
-          </form>
-        </Card>
-      </QueryState>
+      {isOnline ? <QueryState query={business} loadingLabel="Loading business details">{businessCard}</QueryState> : businessCard}
+      {isOnline ? <QueryState query={settings} loadingLabel="Loading settings">{settingsCard}</QueryState> : settingsCard}
       <Card title="Your profile">
         <form noValidate onSubmit={onProfileSubmit} className="space-y-4">
           <FormErrorSummary error={updateProfile.error} />
@@ -194,7 +214,7 @@ export function SettingsScreen() {
             <RhfInput name="email" label="Email address" type="email" register={profileForm.register} errors={profileForm.formState.errors} required />
             <RhfInput name="phone" label="Phone number" register={profileForm.register} errors={profileForm.formState.errors} />
           </div>
-          <Button type="submit" loading={updateProfile.isPending}>Save profile</Button>
+          <Button type="submit" loading={updateProfile.isPending} disabled={!isOnline}>Save profile</Button>
         </form>
       </Card>
     </div>

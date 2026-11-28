@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiGet, apiPatch, apiPost } from '../lib/apiClient'
 import { queryKeys } from '../lib/queryClient'
 import { listPath } from '../lib/queryParams'
+import { cacheCustomers } from '../offline/store'
 import type { Customer, CustomerBalance, CustomerHistory, ListParams, Paginated } from '../types/api'
 
 export type CustomerInput = {
@@ -24,7 +25,11 @@ export type RepaymentInput = {
 }
 
 export const customersApi = {
-  list: (params: ListParams) => apiGet<Paginated<Customer>>(listPath('customers/customers', params)),
+  list: async (params: ListParams) => {
+    const result = await apiGet<Paginated<Customer>>(listPath('customers/customers', params))
+    if (result.results?.length) void cacheCustomers(result.results[0].business, result.results).catch(() => undefined)
+    return result
+  },
   detail: (id: string) => apiGet<Customer>(`customers/customers/${id}/`),
   balance: (id: string) => apiGet<CustomerBalance>(`customers/customers/${id}/balance/`),
   history: (id: string) => apiGet<CustomerHistory>(`customers/customers/${id}/history/`),

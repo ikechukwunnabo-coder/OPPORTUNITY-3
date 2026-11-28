@@ -1,21 +1,30 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useBusiness } from '../../api/businesses'
 import { useProducts } from '../../api/products'
 import { PaginationControls, QueryState } from '../../components/common'
 import { ListPage } from '../../components/screens'
 import { Input, StatusPill, type Column } from '../../components/ui'
 import { formatMoney } from '../../lib/format'
+import { useOfflineSync } from '../../offline/offlineContext'
+import { getCachedProducts } from '../../offline/store'
+import type { CachedProduct } from '../../offline/types'
 import type { Product } from '../../types/api'
 
 const pageSize = 20
 
 export function ProductListScreen() {
   const business = useBusiness()
+  const { isOnline } = useOfflineSync()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [cachedProducts, setCachedProducts] = useState<CachedProduct[]>([])
   const products = useProducts({ page, page_size: pageSize, search, ordering: 'name' })
   const currency = business.data?.currency ?? 'NGN'
-  const rows = products.data?.results ?? []
+
+  useEffect(() => {
+    if (isOnline) return
+    void getCachedProducts(business.data?.id).then(setCachedProducts)
+  }, [business.data?.id, isOnline])
 
   const columns: Column<Product>[] = [
     { key: 'name', label: 'Product' },
@@ -29,36 +38,46 @@ export function ProductListScreen() {
     },
   ]
 
+  const offlineRows = cachedProducts.filter((product) => {
+    if (!search) return true
+    const term = search.toLowerCase()
+    return [product.name, product.sku, product.barcode ?? ''].some((value) => value.toLowerCase().includes(term))
+  })
+
+  const listPage = (rows: Product[], count: number) => (
+    <ListPage
+      title="Products"
+      description={isOnline ? 'Manage your catalogue, prices, and stock levels.' : 'Previously synchronised products are available offline.'}
+      columns={columns}
+      rows={rows}
+      caption="Product catalogue"
+      sourceLabel={isOnline ? 'Live' : 'Offline cache'}
+      emptyMessage="No products found. Add a product to start selling."
+      action={
+        isOnline
+          ? { label: 'Add product', to: '/app/products/new' }
+          : { label: 'Add product', disabled: true, disabledReason: 'Adding products requires a connection.' }
+      }
+      pagination={<PaginationControls page={page} count={count} pageSize={pageSize} onPageChange={setPage} />}
+    >
+      <Input
+        type="search"
+        value={search}
+        onChange={(event) => {
+          setSearch(event.target.value)
+          setPage(1)
+        }}
+        placeholder="Search by name, SKU, or barcode"
+        aria-label="Search products"
+      />
+    </ListPage>
+  )
+
+  if (!isOnline) return listPage(offlineRows, offlineRows.length)
+
   return (
     <QueryState query={products} loadingLabel="Loading products">
-      <ListPage
-        title="Products"
-        description="Manage your catalogue, prices, and stock levels."
-        columns={columns}
-        rows={rows}
-        caption="Product catalogue"
-        emptyMessage="No products found. Add a product to start selling."
-        action={{ label: 'Add product', to: '/app/products/new' }}
-        pagination={
-          <PaginationControls
-            page={page}
-            count={products.data?.count ?? 0}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
-        }
-      >
-        <Input
-          type="search"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setPage(1)
-          }}
-          placeholder="Search by name, SKU, or barcode"
-          aria-label="Search products"
-        />
-      </ListPage>
+      {listPage(products.data?.results ?? [], products.data?.count ?? 0)}
     </QueryState>
   )
 }
