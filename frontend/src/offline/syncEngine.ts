@@ -11,6 +11,8 @@ import type { OfflineOperation, SyncSummary } from './types'
 
 export const SYNC_UPDATED_EVENT = 'smartbiz:sync-updated'
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
 let inFlight: Promise<SyncSummary> | null = null
 let listenersActive = false
 
@@ -31,6 +33,10 @@ function temporaryFailure(error: APIError): boolean {
   return error.status === 0 || error.status === 429 || error.status >= 500
 }
 
+function canonicalEntityId(responseId: string | undefined, fallbackId: string): string {
+  return responseId && UUID_PATTERN.test(responseId) ? responseId : fallbackId
+}
+
 async function sendOperation(operation: OfflineOperation): Promise<{ id?: string; status?: string }> {
   const body = operation.payload.body
   if (operation.entityType === 'sale') return apiPost<{ id?: string; status?: string }>('sales/sales/', body)
@@ -41,22 +47,19 @@ async function sendOperation(operation: OfflineOperation): Promise<{ id?: string
 
 async function recordServerAcknowledgement(
   operation: OfflineOperation,
+  entityId: string,
   ack: { id?: string; status?: string; syncedAt: string },
 ): Promise<void> {
-  try {
-    await apiPost('sync/operations/', {
-      business: operation.businessId,
-      entity_type: operation.entityType,
-      entity_id: operation.entityId,
-      operation: operation.operation,
-      idempotency_key: operation.idempotencyKey,
-      payload: operation.payload,
-      status: 'synced',
-      synced_at: ack.syncedAt,
-    })
-  } catch (error) {
-    if (error instanceof APIError && (error.status === 400 || error.status === 409)) return
-  }
+  await apiPost('sync/operations/', {
+    business: operation.businessId,
+    entity_type: operation.entityType,
+    entity_id: entityId,
+    operation: operation.operation,
+    idempotency_key: operation.idempotencyKey,
+    payload: operation.payload,
+    status: 'synced',
+    synced_at: ack.syncedAt,
+  })
 }
 
 async function runSync(): Promise<SyncSummary> {
@@ -92,13 +95,14 @@ async function runSync(): Promise<SyncSummary> {
 
     try {
       const response = await sendOperation(current)
+      const entityId = canonicalEntityId(response.id, current.entityId)
       const ack = {
-        id: response.id,
+        id: entityId,
         status: response.status,
         syncedAt: timestamp(),
       }
+      await recordServerAcknowledgement(current, entityId, ack)
       await markOperationSynced(seq, ack)
-      await recordServerAcknowledgement(current, ack)
       summary.synced += 1
     } catch (error) {
       if (error instanceof APIError && error.status === 401) {

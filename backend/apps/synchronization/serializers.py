@@ -1,9 +1,25 @@
+import re
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.businesses.models import Business, BusinessMembership
 from apps.common.serializers import BusinessWritableSerializerMixin
 from apps.synchronization.models import SyncOperation
+
+UUID_PATTERN = re.compile(
+    r'[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',
+    re.IGNORECASE,
+)
+
+
+class NormalizedUUIDField(serializers.UUIDField):
+    def to_internal_value(self, data):
+        if isinstance(data, str):
+            match = UUID_PATTERN.search(data)
+            if match:
+                data = match.group(0)
+        return super().to_internal_value(data)
 
 
 def resolved_business(request):
@@ -34,7 +50,7 @@ def resolved_business(request):
 
 class SyncOperationSerializer(BusinessWritableSerializerMixin, serializers.ModelSerializer):
     business = serializers.PrimaryKeyRelatedField(queryset=Business.objects.all(), required=False, allow_null=True)
-    entity_id = serializers.UUIDField()
+    entity_id = NormalizedUUIDField()
     idempotency_key = serializers.CharField(max_length=100)
     payload = serializers.JSONField(required=False, default=dict)
     status = serializers.ChoiceField(choices=SyncOperation.STATUS_CHOICES, required=False)

@@ -1,6 +1,9 @@
+from decimal import Decimal
+
 import pytest
 from django.urls import include, path
 
+from apps.inventory.models import InventoryMovement
 from apps.products.models import Product, ProductCategory
 
 urlpatterns = [
@@ -110,3 +113,31 @@ def test_product_rejects_category_from_other_business(auth_client, other_busines
         format='json',
     )
     assert response.status_code == 400
+
+
+def test_product_create_records_opening_stock_in_ledger(auth_client, business, user):
+    response = auth_client.post(
+        '/api/products/products/',
+        {
+            'business': str(business.id),
+            'name': 'Opening stock product',
+            'sku': 'OPEN-1',
+            'selling_price': '1500.00',
+            'cost_price': '900.00',
+            'stock_quantity': '25.000',
+        },
+        format='json',
+    )
+
+    assert response.status_code == 201
+    product = Product.objects.get(id=response.json()['id'])
+    assert product.stock_quantity == Decimal('25.000')
+    assert product.cost_price == Decimal('900.00')
+
+    movement = InventoryMovement.objects.get(product=product)
+    assert movement.business_id == business.id
+    assert movement.movement_type == 'opening'
+    assert movement.quantity == Decimal('25.000')
+    assert movement.unit_cost == Decimal('900.00')
+    assert movement.performed_by_id == user.id
+    assert movement.idempotency_key == f'product-opening-{product.pk}'

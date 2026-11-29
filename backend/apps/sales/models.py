@@ -56,6 +56,10 @@ class Sale(BusinessModel):
             ),
             models.CheckConstraint(condition=models.Q(total_amount__gte=0), name='sale_total_non_negative'),
             models.CheckConstraint(condition=models.Q(paid_amount__gte=0), name='sale_paid_non_negative'),
+            models.CheckConstraint(
+                condition=models.Q(paid_amount__lte=models.F('total_amount')),
+                name='sale_paid_not_exceed_total',
+            ),
         ]
         indexes = [
             models.Index(fields=['business', 'sale_date']),

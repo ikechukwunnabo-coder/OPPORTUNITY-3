@@ -1,11 +1,15 @@
 from decimal import Decimal
 
 import pytest
+from django.utils import timezone
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 
 from apps.customers.models import Customer
 from apps.inventory.services import apply_movement
 from apps.sales.models import Payment, Sale
+from apps.sales.services import record_payment
+from apps.suppliers.models import Supplier
 
 
 def money(value):
@@ -192,6 +196,97 @@ class TestSalesApi:
             == status.HTTP_400_BAD_REQUEST
         )
 
+    def test_sale_update_cannot_reassign_business_or_customer(
+        self,
+        auth_client,
+        sale_payload,
+        business,
+        other_business,
+    ):
+        created = auth_client.post('/api/sales/sales/', sale_payload, format='json')
+        assert created.status_code == status.HTTP_201_CREATED
+        sale = Sale.objects.get(id=created.data['id'])
+        original_customer_id = sale.customer_id
+        foreign_customer = Customer.objects.create(business=other_business, name='Foreign customer')
+
+        response = auth_client.patch(
+            f'/api/sales/sales/{sale.id}/',
+            {
+                'customer': str(foreign_customer.id),
+            },
+            format='json',
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        sale.refresh_from_db()
+        assert sale.business_id == business.id
+        assert sale.customer_id == original_customer_id
+        assert sale.customer_id != foreign_customer.id
+
+    def test_payment_update_cannot_reassign_foreign_keys(
+        self,
+        auth_client,
+        sale_payload,
+        business,
+        other_business,
+        other_user,
+    ):
+        created_sale = auth_client.post('/api/sales/sales/', sale_payload, format='json')
+        assert created_sale.status_code == status.HTTP_201_CREATED
+        sale = Sale.objects.get(id=created_sale.data['id'])
+        created_payment = auth_client.post(
+            '/api/sales/payments/',
+            {
+                'payment_type': 'sale_payment',
+                'amount': '1000.00',
+                'sale': str(sale.id),
+                'method': 'cash',
+                'reference': 'PAY-ORIGINAL',
+            },
+            format='json',
+        )
+        assert created_payment.status_code == status.HTTP_201_CREATED
+        payment = Payment.objects.get(id=created_payment.data['id'])
+        original_sale_id = payment.sale_id
+        original_customer_id = payment.customer_id
+        original_recorded_by_id = payment.recorded_by_id
+
+        foreign_sale = Sale.objects.create(
+            business=other_business,
+            created_by=other_user,
+            reference='FOREIGN-SALE',
+            sale_date=timezone.now(),
+            total_amount=Decimal('1000.00'),
+        )
+        foreign_customer = Customer.objects.create(business=other_business, name='Foreign customer')
+        foreign_supplier = Supplier.objects.create(
+            business=other_business,
+            name='Foreign supplier',
+            phone='+2348011111111',
+        )
+
+        response = auth_client.patch(
+            f'/api/sales/payments/{payment.id}/',
+            {
+                'sale': str(foreign_sale.id),
+                'customer': str(foreign_customer.id),
+                'supplier': str(foreign_supplier.id),
+                'recorded_by': str(other_user.id),
+            },
+            format='json',
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        payment.refresh_from_db()
+        assert payment.business_id == business.id
+        assert payment.sale_id == original_sale_id
+        assert payment.sale_id != foreign_sale.id
+        assert payment.customer_id == original_customer_id
+        assert payment.customer_id != foreign_customer.id
+        assert payment.supplier_id is None
+        assert payment.recorded_by_id == original_recorded_by_id
+        assert payment.recorded_by_id != other_user.id
+
     def test_list_is_business_scoped(self, auth_client, sale_payload):
         created = auth_client.post('/api/sales/sales/', sale_payload, format='json')
         assert created.status_code == status.HTTP_201_CREATED
@@ -234,6 +329,44 @@ class TestSalesApi:
             format='json',
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_stale_sale_instance_cannot_overpay_during_payment_race(
+        self,
+        auth_client,
+        sale_payload,
+        customer,
+        business,
+    ):
+        created = auth_client.post('/api/sales/sales/', sale_payload, format='json')
+        assert created.status_code == status.HTTP_201_CREATED
+        sale_for_first_payment = Sale.objects.get(id=created.data['id'])
+        stale_sale_for_second_payment = Sale.objects.get(id=created.data['id'])
+
+        record_payment(
+            business,
+            'sale_payment',
+            Decimal('10000.00'),
+            sale=sale_for_first_payment,
+            customer=customer,
+            reference='RACE-1',
+            idempotency_key='race-payment-1',
+        )
+
+        with pytest.raises(ValidationError) as exc_info:
+            record_payment(
+                business,
+                'sale_payment',
+                Decimal('10000.00'),
+                sale=stale_sale_for_second_payment,
+                customer=customer,
+                reference='RACE-2',
+                idempotency_key='race-payment-2',
+            )
+
+        assert 'outstanding sale balance' in str(exc_info.value)
+        sale_for_first_payment.refresh_from_db()
+        assert money(sale_for_first_payment.paid_amount) == Decimal('10000.00')
+        assert Payment.objects.filter(sale_id=sale_for_first_payment.id).count() == 1
 
     def test_voided_paid_sale_does_not_leave_negative_customer_debt(self, auth_client, sale_payload, customer):
         payload = dict(sale_payload)

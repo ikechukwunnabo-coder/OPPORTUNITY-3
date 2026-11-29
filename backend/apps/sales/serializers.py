@@ -222,6 +222,14 @@ class PaymentSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         )
+        read_only_fields = (
+            'business',
+            'sale',
+            'purchase',
+            'customer',
+            'supplier',
+            'recorded_by',
+        )
 
 
 class SaleSerializer(serializers.ModelSerializer):
@@ -259,6 +267,11 @@ class SaleSerializer(serializers.ModelSerializer):
             'payments',
             'created_at',
             'updated_at',
+        )
+        read_only_fields = (
+            'business',
+            'customer',
+            'created_by',
         )
 
     def get_balance_amount(self, obj):

@@ -87,6 +87,17 @@ class TestSynchronizationApi:
         assert repeat.data['id'] == first.data['id']
         assert SyncOperation.objects.filter(idempotency_key=operation_payload['idempotency_key']).count() == 1
 
+    def test_prefixed_offline_entity_id_is_normalized(self, auth_client, operation_payload):
+        canonical_id = operation_payload['entity_id']
+        payload = dict(operation_payload)
+        payload['entity_id'] = f'sale-{canonical_id}'
+
+        response = auth_client.post('/api/sync/operations/', payload, format='json')
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data['entity_id'] == canonical_id
+        assert str(SyncOperation.objects.get(id=response.data['id']).entity_id) == canonical_id
+
     def test_idempotency_key_cannot_be_reused_by_another_business(
         self,
         auth_client,

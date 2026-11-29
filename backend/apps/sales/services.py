@@ -99,6 +99,9 @@ def record_payment(
     if supplier and supplier.business_id != business.id:
         raise ValidationError({'supplier': 'Supplier is not available in this business.'})
 
+    if sale and payment_type in ('sale_payment', 'sale_refund'):
+        sale = Sale.objects.select_for_update().get(pk=sale.pk)
+
     if payment_type == 'sale_payment':
         if not sale:
             raise ValidationError({'sale': 'Sale is required for sale payments.'})
@@ -313,6 +316,8 @@ def create_sale(
             recorded_by=created_by,
             request=request,
         )
+
+    sale.refresh_from_db()
 
     log_action(
         business,

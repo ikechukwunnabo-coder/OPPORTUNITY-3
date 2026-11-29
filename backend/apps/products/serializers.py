@@ -1,11 +1,13 @@
 from decimal import Decimal
 
+from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
 from apps.businesses.models import Business, BusinessMembership
 from apps.common.permissions import requested_business_id
 from apps.common.serializers import BusinessWritableSerializerMixin
+from apps.inventory.services import apply_movement
 from apps.products.models import Product, ProductCategory
 
 
@@ -158,3 +160,27 @@ class ProductSerializer(BusinessWritableSerializerMixin, serializers.ModelSerial
         if attrs.get('category') is not None:
             ensure_related_business(attrs['category'], business, 'Category')
         return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        opening_quantity = validated_data.pop('stock_quantity', Decimal('0'))
+        opening_cost = validated_data.get('cost_price', Decimal('0'))
+        validated_data['stock_quantity'] = Decimal('0')
+        product = super().create(validated_data)
+
+        if opening_quantity > 0:
+            request = self.context.get('request')
+            user = getattr(request, 'user', None)
+            apply_movement(
+                product,
+                'opening',
+                opening_quantity,
+                opening_cost,
+                business=product.business,
+                performed_by=user if user and user.is_authenticated else None,
+                reference=f'Opening stock - {product.sku}',
+                idempotency_key=f'product-opening-{product.pk}',
+                note='Opening stock recorded at product creation.',
+            )
+
+        return product
