@@ -8,3 +8,4 @@ pytest-cov==7.0.0
 coverage==7.17.5
 drf-spectacular==0.30.0
 django-filter==25.2
+gunicorn==23.0.0

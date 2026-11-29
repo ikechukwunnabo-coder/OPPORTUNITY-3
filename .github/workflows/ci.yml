@@ -122,3 +122,16 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report
           retention-days: 7
+
+  production:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate production Compose config
+        run: |
+          cp .env.production.example .env.production
+          docker compose --env-file .env.production -f docker-compose.production.yml config --quiet
+      - name: Build production images
+        run: |
+          docker build -f infrastructure/docker/backend.production.Dockerfile -t smartbiz-backend-ci .
+          docker build -f infrastructure/docker/frontend.production.Dockerfile -t smartbiz-frontend-ci .

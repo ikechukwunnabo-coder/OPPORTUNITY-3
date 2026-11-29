@@ -1,11 +1,16 @@
 from django.contrib import admin
+from django.db import Error, connection
 from django.http import JsonResponse
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 
 def health(request):
-    return JsonResponse({'status': 'ok'})
+    try:
+        connection.ensure_connection()
+    except Error:
+        return JsonResponse({'status': 'error', 'database': 'unavailable'}, status=503)
+    return JsonResponse({'status': 'ok', 'database': 'ok'})
 
 
 urlpatterns = [

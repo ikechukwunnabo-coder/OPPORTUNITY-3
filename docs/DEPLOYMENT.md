@@ -1,5 +1,9 @@
 # Deployment
 
-Phase 1 provides local development infrastructure only.
+- Local development infrastructure: `docker-compose.yml`.
+- Production deployment procedure: `docs/PRODUCTION_DEPLOYMENT.md`.
+- Backup, restore and incident recovery: `docs/DISASTER_RECOVERY.md`.
 
-Production deployment tasks, Docker Compose production services, HTTPS, backups, monitoring and rollback procedures will be implemented in Phase 7 according to Prompt 11 of `MASTER_PROMPT.md`.
+Production uses `docker-compose.production.yml`, `infrastructure/docker/backend.production.Dockerfile`, `infrastructure/docker/frontend.production.Dockerfile` and `infrastructure/nginx/production.conf.template`.
+
+No production deployment is claimed until the verification steps in `docs/PRODUCTION_DEPLOYMENT.md` pass on the actual target environment.

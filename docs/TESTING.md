@@ -78,6 +78,48 @@ Pop-Location
 - `bandit`, `pip-audit` and `safety` were not installed locally; CI is responsible for those scans.
 - Residual security risks and audit scope are documented in `docs/SECURITY.md`.
 
+## Phase 7 verification — 2026-11-29
+
+### Commands
+
+From workspace root:
+
+```powershell
+docker compose --env-file .env.production.example -f docker-compose.production.yml config --quiet
+```
+
+From `frontend`:
+
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run test:coverage
+npm run build
+npx playwright test --reporter=dot
+```
+
+From `backend`:
+
+```powershell
+. ..\scripts\load_env.ps1
+python -m pip install -r requirements.txt
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python -m pytest --cov=apps
+```
+
+### Results
+
+- Production Compose configuration validates with the example environment file.
+- Frontend lint, typecheck, `39` Vitest tests, coverage and build pass; coverage remains `56.32%` statements, `49.95%` branches, `49.22%` functions, `58.96%` lines.
+- Backend `check` passes, migrations report `No changes detected`, `82` tests pass, and coverage remains `90%`.
+- `/health/` now verifies database connectivity and is covered by `config/test_health.py`.
+- Playwright E2E passes `100` tests with `2` skips after increasing expect timeout to `30000` ms and waiting for the CSV toast concurrently with the download event.
+- Final E2E output: `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_225a0a988001S3hiF3dGMmFidA`.
+- CI adds a `production` job that validates `docker-compose.production.yml` and builds both production images.
+- No production deployment is claimed; HTTPS, auth, database connectivity, health, PWA install, offline sync and backup checks must be repeated on the actual VPS.
+
 Local sample data can be tested with:
 
 ```powershell

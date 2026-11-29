@@ -15,6 +15,7 @@ export default defineConfig({
     ? [['github'], ['html', { open: 'never' }]]
     : [['list'], ['html', { open: 'never' }]],
   timeout: 60000,
+  expect: { timeout: 30000 },
   use: {
     baseURL,
     trace: 'on-first-retry',

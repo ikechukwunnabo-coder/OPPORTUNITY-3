@@ -11,9 +11,9 @@ test('CSV export journey downloads the filtered sales report', async ({ page }) 
   await page.getByRole('button', { name: 'Apply' }).click()
 
   const downloadPromise = page.waitForEvent('download')
+  const toastPromise = expect(page.getByText('Sales CSV downloaded.')).toBeVisible()
   await page.getByRole('button', { name: 'Export sales CSV' }).click()
-  const download = await downloadPromise
+  const [download] = await Promise.all([downloadPromise, toastPromise])
 
   expect(download.suggestedFilename()).toMatch(/^smartbiz-sales-.*\.csv$/)
-  await expect(page.getByText('Sales CSV downloaded.')).toBeVisible()
 })
