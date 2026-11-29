@@ -1,5 +1,7 @@
 # Production Deployment
 
+Final go/no-go checklist: `docs/DEPLOYMENT_CHECKLIST.md`.
+
 SMARTBIZ production uses a three-service Docker Compose stack:
 
 - `frontend`: Nginx terminates TLS, serves the built React PWA, proxies `/api/`, `/health/` and `/admin/` to the backend, and serves static/media files from shared volumes.

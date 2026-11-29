@@ -1,5 +1,7 @@
 # Disaster Recovery
 
+Verification status: `docs/BACKUP_RECOVERY_VERIFICATION.md`.
+
 This document covers backup, restore and incident recovery for the production Docker Compose stack.
 
 ## Backup scope

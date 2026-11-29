@@ -1,5 +1,7 @@
 # Deployment
 
+Final go/no-go checklist: `docs/DEPLOYMENT_CHECKLIST.md`.
+
 - Local development infrastructure: `docker-compose.yml`.
 - Production deployment procedure: `docs/PRODUCTION_DEPLOYMENT.md`.
 - Backup, restore and incident recovery: `docs/DISASTER_RECOVERY.md`.

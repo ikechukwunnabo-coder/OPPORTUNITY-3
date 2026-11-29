@@ -1,8 +1,8 @@
 # Security
 
-Phase 6 security audit summary — 2026-11-28.
+Phase 6 hardening summary — 2026-11-28. Final Phase 8 audit: `docs/FINAL_SECURITY_AUDIT.md`.
 
-This is a point-in-time review, not a claim that the application is completely secure.
+This is a point-in-time review, not a claim that the application is completely secure. Overall launch decision: `docs/PRODUCTION_READINESS_REPORT.md`.
 
 ## Hardened controls
 

@@ -1,5 +1,7 @@
 # Testing
 
+Final Phase 8 consolidated results: `docs/FINAL_TEST_RESULTS.md`.
+
 Phase 5 offline-first baseline:
 
 - Frontend: Vitest and React Testing Library — `38` baseline tests.

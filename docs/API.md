@@ -13,8 +13,8 @@ Phase 3 exposes the full SMARTBIZ REST API using Django REST Framework. All endp
 
 ## Authentication
 
-- Session authentication is available for local browser/admin use.
-- Token authentication is the integration path: `Authorization: Token <token>`.
+- Token authentication is required for API integrations: `Authorization: Token <token>`.
+- Session authentication is disabled for API requests; browser/admin sessions do not authenticate business endpoints.
 - All business endpoints require an authenticated user with an active `BusinessMembership`.
 - Business context may be supplied through `business` in the request body/query string or URL kwargs; otherwise the first active membership is used.
 - An explicitly supplied business ID that the user cannot access returns `403`.

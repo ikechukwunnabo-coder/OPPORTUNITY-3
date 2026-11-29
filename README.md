@@ -4,9 +4,11 @@ Offline-first business cashbook and inventory management PWA.
 
 Track Sales. Control Stock. Know Your Profit.
 
-## Phase 1 status
+## Current status
 
-This repository currently contains the foundation only: monorepo structure, frontend and backend tooling, local infrastructure, documentation, CI skeleton and verification scripts. Business modules are intentionally not implemented yet.
+SMARTBIZ implements sales, purchases, inventory, customers, expenses, reports, offline sync, a PWA shell and production deployment templates.
+
+Final Phase 8 decision: **not ready for release**. See `docs/PRODUCTION_READINESS_REPORT.md` for evidence and `docs/OUTSTANDING_DEFECTS.md` for open blockers.
 
 ## Quick start (native, recommended)
 
