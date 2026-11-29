@@ -19,6 +19,7 @@ function timestamp(): string {
 }
 
 function notify(): void {
+  if (typeof window === 'undefined') return
   window.dispatchEvent(new Event(SYNC_UPDATED_EVENT))
 }
 
@@ -72,7 +73,7 @@ async function runSync(): Promise<SyncSummary> {
       summary.skipped += 1
       continue
     }
-    if (!navigator.onLine) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
       summary.skipped += 1
       continue
     }
@@ -138,7 +139,7 @@ export function startSyncEngine(): () => void {
   if (listenersActive) return () => undefined
   listenersActive = true
   const run = () => {
-    void syncPendingOperations()
+    void syncPendingOperations().catch(() => undefined)
   }
   const onVisibilityChange = () => {
     if (document.visibilityState === 'visible') run()

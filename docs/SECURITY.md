@@ -15,6 +15,7 @@ This is a point-in-time review, not a claim that the application is completely s
 - Cross-business denial is covered by backend tests and the `cross-business-access` E2E journey.
 - CSV export is business-scoped and uses a date-filtered server query with a safe download filename derived from `business.slug`.
 - CI installs `pip-audit`, `bandit` and `npm audit` tooling alongside the normal test gates.
+- `pip-audit` initially flagged `pytest 8.4.2` (`PYSEC-2026-1845`); `backend/requirements.txt` now pins `pytest 9.0.3`.
 
 ## Automated evidence
 

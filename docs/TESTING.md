@@ -57,8 +57,10 @@ Pop-Location
 - Frontend lint: passing with `--max-warnings 0`.
 - Frontend typecheck: passing.
 - Frontend Vitest: `5` files, `39` tests passing.
-- Frontend coverage: `56.57%` statements, `50.24%` branches, `49.47%` functions, `58.99%` lines.
+- Frontend coverage: `56.32%` statements, `49.95%` branches, `49.22%` functions, `58.96%` lines.
 - Frontend build: passing; Vite emits a non-blocking chunk-size warning and Rollup annotation warnings from `zod`.
+- CI-only Vitest unhandled `window is not defined` rejections were resolved with teardown-safe offline sync guards.
+- `pip-audit` flagged `pytest 8.4.2` (`PYSEC-2026-1845`); `backend/requirements.txt` now pins `pytest 9.0.3`.
 - Backend check: `System check identified no issues (0 silenced).`
 - Backend migration check: `No changes detected`.
 - Backend pytest: `82` passed.
