@@ -24,10 +24,10 @@ This is a point-in-time review, not a claim that the application is completely s
 ## Automated evidence
 
 - `manage.py check`: no issues.
-- `pytest --cov=apps`: `82` passed, `90%` total coverage.
-- Frontend lint, typecheck, Vitest, coverage, build and Playwright E2E: passing.
-- `npx playwright test --reporter=dot`: `100` passed, `2` skipped. Skips are the onboarding journey on non-Chromium projects.
-- CI is configured to validate `docker-compose.production.yml` and build both production images.
+- `pytest --cov=apps`: `88` passed, `90%` total coverage after P0 closure.
+- Frontend lint, typecheck, `40` Vitest tests, coverage, build and Playwright E2E: passing.
+- `npm run test:e2e`: `100` passed, `2` skipped. Skips are the onboarding journey on non-Chromium projects.
+- CI run `46273766733` validated `docker-compose.production.yml`, built both production images and ran all scan/test jobs successfully.
 
 ## Residual risks
 

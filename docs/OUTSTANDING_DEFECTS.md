@@ -1,22 +1,23 @@
 # Outstanding Defects Register
 
 Date: 2026-11-29
-Commit: `2086ab3`
+Original audit commit: `2086ab3`
+Updated evidence commit: `73819fa`
 
-Severity reflects release risk, not just technical complexity. “Open” means no verified fix or evidence exists at this commit.
+Severity reflects release risk, not just technical complexity. “Open” means no verified fix or evidence exists at the updated commit; “Fixed” means the fix is implemented, tested and green in CI run `46273766733`.
 
 | ID | Severity | Area | Finding | Evidence | Status | Required verification |
 |---|---|---|---|---|---|---|
 | DEP-01 | Critical | Deployment | No actual production deployment is verified; CI only validates Compose and builds images. | `.github/workflows/ci.yml:126-137`; `docs/PRODUCTION_DEPLOYMENT.md:120`; `docs/DEPLOYMENT.md:9` | Open | Deploy to target VPS and pass HTTPS, auth, health, PWA, offline and backup checks. |
 | DEP-02 | Critical | Backup/recovery | Backup scripts exist but no backup integrity or restore drill has been executed. | `scripts/backup.sh:10-16`; `scripts/restore.sh:12-27`; `docs/DISASTER_RECOVERY.md:97` | Open | Run staging restore drill from a real backup and record RPO/RTO. |
-| FIN-01 | High | Payments | Payment validation reads denormalized `sale.paid_amount` without locking the sale; concurrent payments can overpay. | `backend/apps/sales/services.py:52-77`, `:102-108`; `backend/apps/sales/models.py:57-58`, `:68-70` | Open | Add row lock/DB constraint and concurrency test. |
-| FIN-02 | High | Scenario | Exact Prompt 12 business scenario is not an automated test; expected figures are code-derived only. | `MASTER_PROMPT.md:1017-1065`; `backend/.pytest_cache/v/cache/nodeids:2-83` | Open | Add one automated journey asserting all expected values. |
-| INV-01 | High | Inventory | Product creation accepts writable `stock_quantity` and `cost_price`, bypassing `InventoryMovement`, so stock can disagree with the ledger. | `frontend/src/pages/main/AddProductScreen.tsx:13-27`; `backend/apps/products/serializers.py:96-123`; `backend/apps/inventory/services.py:26-63` | Open | Create starting stock through ledger service and add reconciliation test. |
+| FIN-01 | High | Payments | Payment validation reads denormalized `sale.paid_amount` without locking the sale; concurrent payments can overpay. | `backend/apps/sales/services.py`; `backend/apps/sales/models.py`; `backend/apps/sales/migrations/0003_sale_paid_not_exceed_total.py`; `backend/apps/sales/test_api.py` | Fixed in `73819fa` | `record_payment()` reloads the sale with `select_for_update()`, a DB constraint blocks `paid_amount > total_amount`, and a stale-instance race test passes. |
+| FIN-02 | High | Scenario | Exact Prompt 12 business scenario is not an automated test; expected figures are code-derived only. | `MASTER_PROMPT.md:1017-1065`; `backend/apps/reports/test_prompt12_scenario.py` | Fixed in `73819fa` | Automated journey asserts all expected ₦ values, stock, profit, duplicate prevention, sync idempotency and audit events. |
+| INV-01 | High | Inventory | Product creation accepts writable `stock_quantity` and `cost_price`, bypassing `InventoryMovement`, so stock can disagree with the ledger. | `backend/apps/products/serializers.py`; `backend/apps/inventory/services.py`; `backend/apps/products/test_api.py` | Fixed in `73819fa` | Product creation writes opening stock through `apply_movement()` inside an atomic transaction with an idempotency key and ledger reconciliation test. |
 | INV-02 | Medium | Offline inventory | Offline stock is not decremented locally; cached products/snapshots remain stale until refresh, permitting local oversell. | `frontend/src/offline/store.ts:46-59`, `:149-172`; `docs/SYNC_PROTOCOL.md:59-65` | Open | Apply optimistic local stock shadow and conflict handling. |
-| SYNC-01 | High | Synchronisation | Offline sale ACK cannot create server `SyncOperation` records because local IDs are prefixed (`sale-<uuid>`) but the serializer requires a UUID; 400/409 errors are swallowed. | `frontend/src/offline/store.ts:24-27`, `:149-170`; `frontend/src/offline/syncEngine.ts:42-60`; `backend/apps/synchronization/serializers.py:37` | Open | Send canonical UUIDs or server entity IDs; surface/log ACK failures. |
+| SYNC-01 | High | Synchronisation | Offline sale ACK cannot create server `SyncOperation` records because local IDs are prefixed (`sale-<uuid>`) but the serializer requires a UUID; 400/409 errors are swallowed. | `frontend/src/offline/syncEngine.ts`; `frontend/src/offline/syncEngine.test.ts`; `backend/apps/synchronization/serializers.py`; `backend/apps/synchronization/test_api.py` | Fixed in `73819fa` | Frontend sends canonical UUIDs, ACK is written before marking synced, 400/409 ACK errors are surfaced as conflicts, and backend accepts prefixed legacy entity IDs. |
 | SYNC-02 | Medium | Synchronisation | Stale `syncing` operations skipped forever after crash; no startup recovery resets them. | `frontend/src/offline/syncEngine.ts:67-71`; `frontend/src/offline/store.ts:234-244` | Open | Reset stale state on startup with retry limits. |
 | SYNC-03 | Medium | History | Expense creation emits no audit log and dashboard recent activity omits expenses. | `backend/apps/expenses/views.py:32-36`; `backend/apps/reports/services.py:138-164` | Open | Add expense audit event and include expenses in activity feed. |
-| SEC-01 | High | Authorisation/isolation | Sale/payment serializers expose writable foreign keys with no update guard, allowing cross-business linking. | `backend/apps/sales/serializers.py:201-224`, `:237-262`; `backend/apps/sales/views.py:26-43`, `:122-140` | Open | Make related IDs read-only/server-derived; add cross-business PATCH tests. |
+| SEC-01 | High | Authorisation/isolation | Sale/payment serializers expose writable foreign keys with no update guard, allowing cross-business linking. | `backend/apps/sales/serializers.py`; `backend/apps/sales/test_api.py` | Fixed in `73819fa` | Related/audit IDs are read-only on sale and payment serializers; cross-business PATCH attempts are covered and ignored server-side. |
 | SEC-02 | Medium | Authorisation | Roles are defined but not enforced; any active member can mutate financial records and export CSV. | `backend/apps/businesses/models.py:59-67`; `backend/apps/common/permissions.py:42-46` | Open | Add role checks and tests for viewer/staff/admin. |
 | SEC-03 | Medium | Authentication | Password validators are configured but not called by registration/reset; weak 8+ character passwords are accepted. | `backend/config/settings.py:95-100`; `backend/apps/accounts/serializers.py:16-22`, `:52-59` | Open | Call `validate_password` and test rejection. |
 | SEC-04 | Medium | Authentication | Email verification is inoperative; no verification email is sent and no endpoint gates on `email_verified`. | `backend/apps/accounts/views.py:38-49`; `frontend/src/pages/auth/EmailVerificationScreen.tsx:42` | Open | Implement delivery/verification or remove the claim and UI. |
@@ -41,5 +42,6 @@ Severity reflects release risk, not just technical complexity. “Open” means 
 ## Release gate summary
 
 - **Critical open**: `DEP-01`, `DEP-02`.
-- **High open**: `FIN-01`, `FIN-02`, `INV-01`, `SYNC-01`, `SEC-01`, `UX-01`, `UX-02`, `OPS-01`, `SUB-01`, `LEGAL-01`.
-- **Decision impact**: release is blocked under `MASTER_PROMPT.md:1085`.
+- **High open**: `UX-01`, `UX-02`, `OPS-01`, `SUB-01`, `LEGAL-01`.
+- **Fixed and verified in `73819fa`**: `SEC-01`, `FIN-01`, `FIN-02`, `INV-01`, `SYNC-01`.
+- **Decision impact**: release remains blocked under `MASTER_PROMPT.md:1085` by unresolved Critical/High gates, but the P0 application-code blockers are closed.

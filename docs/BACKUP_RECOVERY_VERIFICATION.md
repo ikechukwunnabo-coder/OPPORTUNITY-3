@@ -1,7 +1,8 @@
 # Backup and Recovery Verification
 
 Date: 2026-11-29
-Commit: `2086ab3`
+Original audit commit: `2086ab3`
+Updated evidence commit: `73819fa`
 Status: **Not verified**
 
 SMARTBIZ has backup and restore tooling, but no restore drill has been executed from this workspace. The scripts are prepared, not operationally proven.

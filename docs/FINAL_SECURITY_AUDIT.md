@@ -1,12 +1,13 @@
 # Final Security Audit Summary
 
 Audit date: 2026-11-29
-Audited commit: `2086ab3`
+Original audited commit: `2086ab3`
+Updated evidence commit: `73819fa`
 Scope: authentication, authorisation, business isolation, application security, transport/deployment security controls. This is a point-in-time source and CI-evidence review, not a penetration test and not a claim that SMARTBIZ is completely secure.
 
 ## Decision
 
-**Not ready for release.** No Critical application-code exploit was confirmed, but one High authorisation/isolation defect and several Medium authentication/application-security gaps are open. Dynamic exploitation, real VPS TLS/firewall behaviour and CI scan logs were not independently re-run during this audit; CI run `46266692336` did pass all configured scan steps.
+**Not ready for release.** No Critical application-code exploit was confirmed, and the High authorisation/isolation defect `SEC-01` is fixed and retested in `73819fa`. Several Medium authentication/application-security gaps remain open. Dynamic exploitation, real VPS TLS/firewall behaviour and CI scan logs were not independently re-run during the original audit; CI runs `46266692336` and `46273766733` passed all configured scan steps.
 
 ## Verified controls
 
@@ -26,7 +27,7 @@ Scope: authentication, authorisation, business isolation, application security, 
 
 | ID | Severity | Finding | Evidence | Status |
 |---|---|---|---|---|
-| SEC-01 | High | Sale/payment serializers expose writable `business`, `customer`, `sale`, `supplier` and `created_by` fields, and the viewsets have no update guard. A member can PATCH an owned sale/payment to reference a foreign customer/sale, contaminating their own reports and potentially affecting victim balances. | `backend/apps/sales/serializers.py:201-224`, `:237-262`; `backend/apps/sales/views.py:26-43`, `:122-140`; `backend/apps/common/permissions.py:48-57` | Open; source-verified, exploit untested |
+| SEC-01 | High | Sale/payment serializers expose writable `business`, `customer`, `sale`, `supplier` and `created_by` fields, and the viewsets have no update guard. A member can PATCH an owned sale/payment to reference a foreign customer/sale, contaminating their own reports and potentially affecting victim balances. | `backend/apps/sales/serializers.py`; `backend/apps/sales/test_api.py` | Fixed in `73819fa`; cross-business PATCH regression tests pass |
 | SEC-02 | Medium | Roles exist but are not enforced; any active member, including a viewer, can mutate financial records. | `backend/apps/businesses/models.py:59-67`; `backend/apps/common/permissions.py:42-46` | Open; source-verified |
 | SEC-03 | Medium | API password validators are configured but registration/reset only enforce `min_length=8`; weak 8+ character passwords are accepted. | `backend/config/settings.py:95-100`; `backend/apps/accounts/serializers.py:16-22`, `:33-34`, `:52-59` | Open |
 | SEC-04 | Medium | Email verification is inoperative: no verification email is sent and no endpoint gates on `email_verified`. | `backend/apps/accounts/views.py:38-49`; `backend/apps/accounts/models.py:13`; `frontend/src/pages/auth/EmailVerificationScreen.tsx:42` | Open |
@@ -42,17 +43,18 @@ Scope: authentication, authorisation, business isolation, application security, 
 
 ## Explicit status separation
 
-- **Verified by source/test/config:** controls and findings above, tracked secret hygiene, CI step success in run `46266692336`.
+- **Verified by source/test/config:** controls and findings above, tracked secret hygiene, CI step success in runs `46266692336` and `46273766733`, and SEC-01 regression coverage after P0 closure.
 - **Assumed:** production values from `.env.production.example` and Nginx/Django templates are applied on the real VPS.
-- **Untested:** dynamic exploitation of SEC-01/SEC-10, runtime effect of SEC-05/SEC-06/SEC-08 on the target environment, real TLS/firewall behaviour, backup restoration, and production log retention.
+- **Untested:** dynamic exploitation of SEC-10, runtime effect of SEC-05/SEC-06/SEC-08 on the target environment, real TLS/firewall behaviour, backup restoration, and production log retention. SEC-01 is fixed but was not dynamically exploited before or after the fix.
 
 ## Required before release
 
-1. Fix SEC-01 with server-derived business/related IDs and update tests for cross-business PATCH attempts.
-2. Enforce roles on all financial mutations and exports.
-3. Enforce Django password validators in registration/reset and make email verification functional or remove the claim.
-4. Clear IndexedDB on logout/expiry and invalidate server tokens correctly.
-5. Add shared cache (for example Redis) for throttles and per-account lockout.
-6. Add CSP and move tokens to httpOnly, Secure, SameSite cookies where practical.
-7. Escape CSV formula-leading fields and harden business-ID parsing.
-8. Restrict or authenticate admin/docs exposure and add auth-failure audit events.
+SEC-01 is closed in `73819fa`: related IDs are read-only/server-derived and cross-business PATCH attempts are regression-tested. The following remain required:
+
+1. Enforce roles on all financial mutations and exports.
+2. Enforce Django password validators in registration/reset and make email verification functional or remove the claim.
+3. Clear IndexedDB on logout/expiry and invalidate server tokens correctly.
+4. Add shared cache (for example Redis) for throttles and per-account lockout.
+5. Add CSP and move tokens to httpOnly, Secure, SameSite cookies where practical.
+6. Escape CSV formula-leading fields and harden business-ID parsing.
+7. Restrict or authenticate admin/docs exposure and add auth-failure audit events.

@@ -1,7 +1,8 @@
 # Performance Report
 
 Date: 2026-11-29
-Commit: `2086ab3`
+Original audit commit: `2086ab3`
+Updated evidence commit: `73819fa`
 
 ## Verified evidence
 
@@ -9,7 +10,7 @@ Commit: `2086ab3`
   - total elapsed time `< 5000` ms;
   - DOM content loaded `< 3000` ms;
   - load event `< 5000` ms.
-- The assertion passed in the local Playwright run with `100` passed / `2` skipped and in CI E2E job of run `46266692336`.
+- The assertion passed in the local Playwright run with `100` passed / `2` skipped and in CI E2E jobs of runs `46266692336` and `46273766733`.
 - Frontend build passed; Vite emitted a non-blocking chunk-size warning: `docs/TESTING.md:61`.
 
 No actual timing numbers were recorded in the test output, so this report records threshold compliance only and does not invent measurements.

@@ -2,6 +2,8 @@
 
 Final Phase 8 consolidated results: `docs/FINAL_TEST_RESULTS.md`.
 
+P0 closure verification at `73819fa`: frontend `40` Vitest tests, backend `88` pytest tests at `90%` coverage, Playwright `100` passed / `2` skipped, and CI run `46273766733` green across all four jobs.
+
 Phase 5 offline-first baseline:
 
 - Frontend: Vitest and React Testing Library — `38` baseline tests.
