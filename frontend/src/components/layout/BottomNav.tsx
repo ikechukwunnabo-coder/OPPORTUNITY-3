@@ -35,7 +35,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-navy/10 bg-white/95 backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/30 bg-deep-navy text-white md:hidden"
       aria-label="Mobile navigation"
       onKeyDown={(event) => {
         if (event.key === 'Escape') setMoreOpen(false)
@@ -44,14 +44,14 @@ export function BottomNav() {
       {moreOpen ? (
         <div
           id="mobile-more-screens"
-          className="absolute inset-x-0 bottom-full max-h-[60vh] overflow-y-auto border-t border-line bg-white p-4 shadow-lift"
+          className="absolute inset-x-0 bottom-full max-h-[60vh] overflow-y-auto border-t border-white/10 bg-deep-navy p-4 shadow-lift"
         >
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-sm font-semibold text-deep-navy">More screens</p>
+            <p className="text-sm font-bold uppercase tracking-[0.12em] text-gold">More screens</p>
             <button
               type="button"
               onClick={() => setMoreOpen(false)}
-              className="flex h-11 w-11 items-center justify-center rounded-lg text-navy hover:bg-navy/5"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               aria-label="Close more screens"
             >
               <Icon name="close" size={18} />
@@ -63,7 +63,7 @@ export function BottomNav() {
                 key={route.path}
                 to={navPathFor(route.path)}
                 onClick={() => setMoreOpen(false)}
-                className="flex h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-deep-navy hover:bg-ivory"
+                className="flex h-11 items-center gap-2 rounded-md border border-white/15 px-3 text-sm font-medium text-white/80 hover:border-gold/40 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
                 <Icon name={route.icon as IconName} size={17} />
                 <span className="truncate">{route.label}</span>
@@ -80,11 +80,12 @@ export function BottomNav() {
             <Link
               key={item.path}
               to={item.path}
-              className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
-                active ? 'text-navy' : 'text-ink'
+              className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                active ? 'text-gold' : 'text-white/75 hover:text-white'
               }`}
               aria-current={active ? 'page' : undefined}
             >
+              {active ? <span aria-hidden="true" className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-gold" /> : null}
               <Icon name={item.icon} size={20} />
               <span>{item.label}</span>
             </Link>
@@ -95,10 +96,11 @@ export function BottomNav() {
           onClick={() => setMoreOpen((open) => !open)}
           aria-expanded={moreOpen}
           aria-controls="mobile-more-screens"
-          className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
-            moreOpen ? 'text-navy' : 'text-ink'
+          className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+            moreOpen ? 'text-gold' : 'text-white/75 hover:text-white'
           }`}
         >
+          {moreOpen ? <span aria-hidden="true" className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-gold" /> : null}
           <Icon name="more" size={20} />
           <span>More</span>
         </button>

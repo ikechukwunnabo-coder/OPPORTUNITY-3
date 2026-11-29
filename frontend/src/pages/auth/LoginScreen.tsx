@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { useLogin } from '../../api/auth'
 import { FormErrorSummary, RhfInput } from '../../components/common'
+import { AuthShell } from '../../components/layout/AuthShell'
 import { Button, Card, useToast } from '../../components/ui'
 
 const schema = z.object({
@@ -34,58 +35,55 @@ export function LoginScreen() {
   })
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ivory px-4 py-10">
-      <div className="w-full max-w-xl">
-        <div className="mb-5 text-center">
-          <h1 className="text-2xl font-bold text-deep-navy">Sign in to SMARTBIZ</h1>
-          <p className="mt-2 text-sm text-ink">Record sales, track stock, and see how your business is doing.</p>
-        </div>
-        <Card>
-          <form noValidate onSubmit={onSubmit} className="space-y-4">
-            <FormErrorSummary error={login.error} />
-            <RhfInput
-              name="email"
-              label="Email address"
-              type="email"
-              placeholder="you@business.com"
-              register={register}
-              errors={errors}
-              required
-            />
-            <RhfInput
-              name="password"
-              label="Password"
-              type="password"
-              placeholder="Your password"
-              register={register}
-              errors={errors}
-              required
-            />
-            <div className="flex items-center justify-between gap-3">
-              <Link to="/forgot-password" className="text-sm font-semibold text-navy underline">
-                Forgot password?
-              </Link>
-              <Link to="/register" className="text-sm font-semibold text-navy underline">
-                Create an account
-              </Link>
-            </div>
-            <Button type="submit" loading={isSubmitting || login.isPending} className="w-full">
-              Sign in
-            </Button>
-            <p className="text-center text-xs text-ink">
-              Read our{' '}
-              <Link to="/terms" className="font-semibold text-navy underline">
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link to="/privacy" className="font-semibold text-navy underline">
-                Privacy Policy
-              </Link>
-              .
-            </p>
-          </form>
-        </Card>
-      </div>
-    </div>
+    <AuthShell
+      title="Sign in to SMARTBIZ"
+      description="Record sales, track stock, and see how your business is doing."
+    >
+      <Card>
+        <form noValidate onSubmit={onSubmit} className="space-y-4">
+          <FormErrorSummary error={login.error} />
+          <RhfInput
+            name="email"
+            label="Email address"
+            type="email"
+            placeholder="you@business.com"
+            register={register}
+            errors={errors}
+            required
+          />
+          <RhfInput
+            name="password"
+            label="Password"
+            type="password"
+            placeholder="Your password"
+            register={register}
+            errors={errors}
+            required
+          />
+          <div className="flex items-center justify-between gap-3">
+            <Link to="/forgot-password" className="text-link text-sm">
+              Forgot password?
+            </Link>
+            <Link to="/register" className="text-link text-sm">
+              Create an account
+            </Link>
+          </div>
+          <Button type="submit" loading={isSubmitting || login.isPending} className="w-full">
+            Sign in
+          </Button>
+          <p className="text-center text-xs leading-5 text-ink">
+            Read our{' '}
+            <Link to="/terms" className="text-link">
+              Terms of Service
+            </Link>{' '}
+            and{' '}
+            <Link to="/privacy" className="text-link">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </form>
+      </Card>
+    </AuthShell>
   )
 }

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, FormField, Icon, Input, Select, Textarea } from '../ui'
+import { AuthShell } from '../layout/AuthShell'
 import { OnboardingShell } from '../layout/OnboardingShell'
 import { PageHeader } from './PageHeader'
 
@@ -85,9 +86,9 @@ export function FormPage({
   const form = (
     <form noValidate onSubmit={handleSubmit} className="space-y-4">
       {hasErrors ? (
-        <div ref={errorRef} role="alert" tabIndex={-1} className="rounded-lg border border-error/30 bg-error/5 p-3">
-          <p className="text-sm font-semibold text-error">Check these fields</p>
-          <ul className="mt-2 space-y-1 text-sm text-deep-navy">
+        <div ref={errorRef} role="alert" tabIndex={-1} className="rounded-md border border-error/20 border-l-2 border-l-error bg-error/5 p-3">
+          <p className="text-sm font-bold text-[#9F2F2F]">Check these fields</p>
+          <ul className="mt-2 space-y-1 text-sm leading-6 text-deep-navy">
             {fields
               .filter((field) => errors[field.name])
               .map((field) => (
@@ -171,15 +172,9 @@ export function FormPage({
 
   if (chrome === 'auth') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ivory px-4 py-10">
-        <div className="w-full max-w-xl">
-          <div className="mb-5 text-center">
-            <h1 className="text-2xl font-bold text-deep-navy">{title}</h1>
-            <p className="mt-2 text-sm text-ink">{description}</p>
-          </div>
-          <Card>{form}</Card>
-        </div>
-      </div>
+      <AuthShell title={title} description={description}>
+        <Card>{form}</Card>
+      </AuthShell>
     )
   }
 

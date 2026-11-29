@@ -14,10 +14,22 @@
 
   html {
     -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-ivory font-sans text-deep-navy antialiased;
+    background-image: radial-gradient(circle at 12% -10%, rgba(201, 164, 92, 0.16), transparent 28rem);
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
+  }
+
+  dd {
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   button,
@@ -27,6 +39,28 @@
 
   :focus-visible {
     @apply outline-none ring-2 ring-navy ring-offset-2 ring-offset-ivory;
+  }
+
+  ::selection {
+    @apply bg-gold/30 text-deep-navy;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-panel border border-line bg-white shadow-card;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-navy/80;
+  }
+
+  .numeric {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .text-link {
+    @apply font-semibold text-navy underline decoration-gold decoration-2 underline-offset-4 hover:text-deep-navy;
   }
 }
 

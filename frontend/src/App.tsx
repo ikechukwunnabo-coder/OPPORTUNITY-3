@@ -44,48 +44,54 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <OfflineSyncProvider>
-        <ToastProvider>
-          <Routes>
-            <Route path="/" element={<Navigate to="/app/dashboard" replace />} />
-            <Route path="/login" element={<LoginScreen />} />
-            <Route path="/register" element={<RegistrationScreen />} />
-            <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
-            <Route path="/reset-password" element={<ResetPasswordScreen />} />
-            <Route path="/verify-email" element={<EmailVerificationScreen />} />
-            <Route path="/terms" element={<TermsScreen />} />
-            <Route path="/privacy" element={<PrivacyScreen />} />
-            <Route element={<ProtectedRoute />}>
-              <Route path="/onboarding/welcome" element={<WelcomeScreen />} />
-              <Route path="/onboarding/business" element={<BusinessInformationScreen />} />
-              <Route path="/onboarding/category" element={<BusinessCategoryScreen />} />
-              <Route path="/onboarding/currency" element={<CurrencyTimezoneScreen />} />
-              <Route path="/onboarding/products" element={<InitialProductSetupScreen />} />
-              <Route element={<AppShell />}>
-                <Route path="/app/dashboard" element={<DashboardScreen />} />
-                <Route path="/app/sales" element={<SalesListScreen />} />
-                <Route path="/app/sales/new" element={<NewSaleScreen />} />
-                <Route path="/app/sales/:id" element={<SaleDetailsScreen />} />
-                <Route path="/app/products" element={<ProductListScreen />} />
-                <Route path="/app/products/new" element={<AddProductScreen />} />
-                <Route path="/app/products/:id/edit" element={<EditProductScreen />} />
-                <Route path="/app/inventory" element={<InventoryOverviewScreen />} />
-                <Route path="/app/inventory/opening" element={<OpeningStockScreen />} />
-                <Route path="/app/inventory/adjustments" element={<InventoryAdjustmentsScreen />} />
-                <Route path="/app/expenses" element={<ExpenseListScreen />} />
-                <Route path="/app/expenses/new" element={<AddExpenseScreen />} />
-                <Route path="/app/customers" element={<CustomerListScreen />} />
-                <Route path="/app/customers/debts" element={<CustomerDebtRecordsScreen />} />
-                <Route path="/app/customers/:id" element={<CustomerProfileScreen />} />
-                <Route path="/app/suppliers" element={<SupplierListScreen />} />
-                <Route path="/app/purchases" element={<PurchaseRecordsScreen />} />
-                <Route path="/app/reports" element={<ReportsScreen />} />
-                <Route path="/app/settings" element={<SettingsScreen />} />
-                <Route path="/app/synchronization" element={<SynchronisationStatusScreen />} />
+          <ToastProvider>
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-navy focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lift"
+            >
+              Skip to main content
+            </a>
+            <Routes>
+              <Route path="/" element={<Navigate to="/app/dashboard" replace />} />
+              <Route path="/login" element={<LoginScreen />} />
+              <Route path="/register" element={<RegistrationScreen />} />
+              <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
+              <Route path="/reset-password" element={<ResetPasswordScreen />} />
+              <Route path="/verify-email" element={<EmailVerificationScreen />} />
+              <Route path="/terms" element={<TermsScreen />} />
+              <Route path="/privacy" element={<PrivacyScreen />} />
+              <Route element={<ProtectedRoute />}>
+                <Route path="/onboarding/welcome" element={<WelcomeScreen />} />
+                <Route path="/onboarding/business" element={<BusinessInformationScreen />} />
+                <Route path="/onboarding/category" element={<BusinessCategoryScreen />} />
+                <Route path="/onboarding/currency" element={<CurrencyTimezoneScreen />} />
+                <Route path="/onboarding/products" element={<InitialProductSetupScreen />} />
+                <Route element={<AppShell />}>
+                  <Route path="/app/dashboard" element={<DashboardScreen />} />
+                  <Route path="/app/sales" element={<SalesListScreen />} />
+                  <Route path="/app/sales/new" element={<NewSaleScreen />} />
+                  <Route path="/app/sales/:id" element={<SaleDetailsScreen />} />
+                  <Route path="/app/products" element={<ProductListScreen />} />
+                  <Route path="/app/products/new" element={<AddProductScreen />} />
+                  <Route path="/app/products/:id/edit" element={<EditProductScreen />} />
+                  <Route path="/app/inventory" element={<InventoryOverviewScreen />} />
+                  <Route path="/app/inventory/opening" element={<OpeningStockScreen />} />
+                  <Route path="/app/inventory/adjustments" element={<InventoryAdjustmentsScreen />} />
+                  <Route path="/app/expenses" element={<ExpenseListScreen />} />
+                  <Route path="/app/expenses/new" element={<AddExpenseScreen />} />
+                  <Route path="/app/customers" element={<CustomerListScreen />} />
+                  <Route path="/app/customers/debts" element={<CustomerDebtRecordsScreen />} />
+                  <Route path="/app/customers/:id" element={<CustomerProfileScreen />} />
+                  <Route path="/app/suppliers" element={<SupplierListScreen />} />
+                  <Route path="/app/purchases" element={<PurchaseRecordsScreen />} />
+                  <Route path="/app/reports" element={<ReportsScreen />} />
+                  <Route path="/app/settings" element={<SettingsScreen />} />
+                  <Route path="/app/synchronization" element={<SynchronisationStatusScreen />} />
+                </Route>
               </Route>
-            </Route>
-            <Route path="*" element={<Navigate to="/app/dashboard" replace />} />
-          </Routes>
-        </ToastProvider>
+              <Route path="*" element={<Navigate to="/app/dashboard" replace />} />
+            </Routes>
+          </ToastProvider>
         </OfflineSyncProvider>
       </AuthProvider>
     </QueryClientProvider>

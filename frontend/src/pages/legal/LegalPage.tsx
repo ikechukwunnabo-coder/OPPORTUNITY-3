@@ -15,7 +15,7 @@ type LegalPageProps = {
 
 export function LegalPage({ title, updated, intro, sections }: LegalPageProps) {
   return (
-    <main className="min-h-screen bg-ivory px-4 py-10">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-ivory px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-5">
         <div>
           <h1 className="text-2xl font-bold text-deep-navy">{title}</h1>

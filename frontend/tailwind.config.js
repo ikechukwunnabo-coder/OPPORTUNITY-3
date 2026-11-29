@@ -20,9 +20,11 @@ export default {
       boxShadow: {
         card: '0 1px 2px rgba(20, 43, 74, 0.06)',
         lift: '0 10px 30px rgba(11, 31, 54, 0.12)',
+        panel: '0 18px 45px rgba(11, 31, 54, 0.10)',
       },
       borderRadius: {
         card: '14px',
+        panel: '10px',
       },
       maxWidth: {
         app: '1440px',
