@@ -23,7 +23,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           <button
             type="button"
             onClick={onToggle}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-navy transition-colors hover:bg-navy/5"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-navy transition-colors hover:bg-navy/5"
             aria-label="Collapse sidebar"
           >
             <Icon name="chevronLeft" size={18} />
@@ -66,7 +66,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           <button
             type="button"
             onClick={onToggle}
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-navy transition-colors hover:bg-navy/5"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-navy transition-colors hover:bg-navy/5"
             aria-label="Expand sidebar"
           >
             <Icon name="chevronRight" size={18} />

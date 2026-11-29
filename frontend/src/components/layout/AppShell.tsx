@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Button, Icon } from '../ui'
+import { useSubscriptionStatus } from '../../api/businesses'
 import { useAuth } from '../../auth/authContext'
 import { useOfflineSync } from '../../offline/offlineContext'
 import { titleForPath } from '../../routes/routeMeta'
@@ -13,6 +14,7 @@ export function AppShell() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const { counts, isOnline } = useOfflineSync()
+  const subscription = useSubscriptionStatus()
   const outstanding = counts.pending + counts.failed + counts.conflicts
 
   return (
@@ -25,7 +27,7 @@ export function AppShell() {
             <button
               type="button"
               onClick={() => setSidebarOpen((open) => !open)}
-              className="hidden h-10 w-10 items-center justify-center rounded-lg text-navy transition-colors hover:bg-navy/5 md:flex"
+              className="hidden h-11 w-11 items-center justify-center rounded-lg text-navy transition-colors hover:bg-navy/5 md:flex"
               aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
             >
               <Icon name={sidebarOpen ? 'chevronLeft' : 'menu'} size={19} />
@@ -42,7 +44,7 @@ export function AppShell() {
               variant="secondary"
               onClick={() => navigate('/app/synchronization')}
               aria-label="Synchronisation status"
-              className="h-10 px-2 sm:px-3"
+              className="h-11 px-2 sm:px-3"
             >
               <Icon name="sync" size={17} />
               <span className="hidden lg:inline">Sync status</span>
@@ -54,7 +56,7 @@ export function AppShell() {
               ) : null}
             </Button>
 
-            <Button onClick={() => navigate('/app/sales/new')} aria-label="New sale" className="h-10 px-2 sm:px-3">
+            <Button onClick={() => navigate('/app/sales/new')} aria-label="New sale" className="h-11 px-2 sm:px-3">
               <Icon name="plus" size={17} />
               <span className="hidden sm:inline">New sale</span>
             </Button>
@@ -63,12 +65,48 @@ export function AppShell() {
               variant="ghost"
               onClick={() => void logout().then(() => navigate('/login'))}
               aria-label="Sign out"
-              className="h-10 px-2 sm:px-3"
+              className="h-11 px-2 sm:px-3"
             >
               <span className="hidden lg:inline">Sign out</span>
             </Button>
           </div>
         </header>
+
+        {subscription.data?.is_active === false ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mx-auto flex max-w-app flex-wrap items-center gap-2 bg-warning/20 px-3 py-2 text-sm text-deep-navy sm:px-5 md:px-7"
+          >
+            <span className="font-semibold">Your plan is inactive.</span>
+            <span className="text-ink">Business features are paused until your subscription is renewed.</span>
+            <button
+              type="button"
+              onClick={() => navigate('/app/settings')}
+              className="min-h-11 rounded-lg px-2 font-semibold text-navy underline"
+            >
+              Review plan in Settings
+            </button>
+          </div>
+        ) : null}
+
+        {!isOnline ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mx-auto flex max-w-app flex-wrap items-center gap-2 px-3 py-2 text-sm text-deep-navy sm:px-5 md:px-7"
+          >
+            <span className="font-semibold">You are offline.</span>
+            <span className="text-ink">Sales you record are queued on this device until you reconnect.</span>
+            <button
+              type="button"
+              onClick={() => navigate('/app/synchronization')}
+              className="min-h-11 rounded-lg px-2 font-semibold text-navy underline"
+            >
+              View sync status
+            </button>
+          </div>
+        ) : null}
 
         <main className="mx-auto max-w-app px-3 pb-28 pt-4 sm:px-5 md:px-7 md:pb-10">
           <Outlet />

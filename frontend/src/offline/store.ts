@@ -1,4 +1,5 @@
 import { offlineDb } from './db'
+import { buildStockBaseline, describeStockConflict, quantityAfterSale, stockSnapshotVersion } from './stock'
 import type {
   CachedBusiness,
   CachedCategory,
@@ -9,6 +10,7 @@ import type {
   OfflineOperation,
   OfflineRecord,
   OfflineSaleItem,
+  StockSnapshotBaseline,
   SyncCounts,
   SyncStatus,
 } from './types'
@@ -17,8 +19,40 @@ import type { Business, Customer, Product, ProductCategory } from '../types/api'
 type IdentifiedPayload = Record<string, unknown> & { idempotency_key?: string }
 type SaleLine = { product?: string; quantity?: string; unit_price?: string; discount_amount?: string }
 
+export class OfflineStockError extends Error {
+  readonly code = 'offline_stock_shortage'
+
+  constructor(message: string) {
+    super(message)
+    this.name = 'OfflineStockError'
+  }
+}
+
+export const MAX_SYNC_ATTEMPTS = 5
+
 function timestamp(): string {
   return new Date().toISOString()
+}
+
+function snapshotId(businessId: string, productId: string): string {
+  return `${businessId}:${productId}`
+}
+
+async function pendingSaleQuantities(businessId: string): Promise<Map<string, string>> {
+  const totals = new Map<string, string>()
+  const operations = await offlineDb.pendingOperations.where('businessId').equals(businessId).toArray()
+  for (const operation of operations) {
+    if (operation.entityType !== 'sale' || operation.status === 'synced' || operation.status === 'conflict') continue
+    const items = operation.payload.body?.items
+    if (!Array.isArray(items)) continue
+    for (const item of items as SaleLine[]) {
+      const productId = String(item.product ?? '')
+      if (!productId) continue
+      const quantity = String(item.quantity ?? '0')
+      totals.set(productId, String(Number(totals.get(productId) ?? '0') + Number(quantity)))
+    }
+  }
+  return totals
 }
 
 export function makeId(prefix: string): string {
@@ -38,16 +72,26 @@ export async function cacheProducts(businessId: string, products: Product[]): Pr
   const owner = businessId || products[0]?.business
   if (!owner) return
   const cachedAt = timestamp()
-  const rows: CachedProduct[] = products.map((product) => ({
-    ...product,
-    businessId: owner,
-    cachedAt,
-  }))
-  const snapshots: InventorySnapshot[] = products.map((product) => ({
-    id: `${owner}:${product.id}`,
+  const pending = await pendingSaleQuantities(owner)
+  const rows: CachedProduct[] = products.map((product) => {
+    const version = stockSnapshotVersion(product)
+    const localStock = quantityAfterSale(product.stock_quantity, pending.get(product.id) ?? '0')
+    return {
+      ...product,
+      businessId: owner,
+      cachedAt,
+      stockVersion: version,
+      stockCapturedAt: cachedAt,
+      localStock,
+    }
+  })
+  const snapshots: InventorySnapshot[] = products.map((product, index) => ({
+    id: snapshotId(owner, product.id),
     businessId: owner,
     productId: product.id,
     quantity: product.stock_quantity,
+    version: rows[index].stockVersion,
+    localQuantity: rows[index].localStock,
     capturedAt: cachedAt,
     syncedAt: cachedAt,
   }))
@@ -67,6 +111,14 @@ export async function getCachedProducts(businessId?: string): Promise<CachedProd
 export async function getCachedInventorySnapshots(businessId?: string): Promise<InventorySnapshot[]> {
   if (!businessId) return offlineDb.inventorySnapshots.toArray()
   return offlineDb.inventorySnapshots.where('businessId').equals(businessId).toArray()
+}
+
+export async function findStaleStockConflict(
+  businessId: string,
+  baseline: StockSnapshotBaseline | null | undefined,
+): Promise<string | null> {
+  if (!baseline?.products.length) return null
+  return describeStockConflict(baseline, await getCachedProducts(businessId))
 }
 
 export async function cacheCategories(businessId: string, categories: ProductCategory[]): Promise<void> {
@@ -117,12 +169,45 @@ export async function getSyncMetadata<T>(key: string): Promise<T | undefined> {
   return row?.value as T | undefined
 }
 
+export async function clearOfflineData(): Promise<void> {
+  await offlineDb.transaction(
+    'rw',
+    [
+      offlineDb.businesses,
+      offlineDb.products,
+      offlineDb.categories,
+      offlineDb.customers,
+      offlineDb.sales,
+      offlineDb.saleItems,
+      offlineDb.expenses,
+      offlineDb.inventorySnapshots,
+      offlineDb.pendingOperations,
+      offlineDb.syncMetadata,
+    ],
+    async () => {
+      await Promise.all([
+        offlineDb.businesses.clear(),
+        offlineDb.products.clear(),
+        offlineDb.categories.clear(),
+        offlineDb.customers.clear(),
+        offlineDb.sales.clear(),
+        offlineDb.saleItems.clear(),
+        offlineDb.expenses.clear(),
+        offlineDb.inventorySnapshots.clear(),
+        offlineDb.pendingOperations.clear(),
+        offlineDb.syncMetadata.clear(),
+      ])
+    },
+  )
+}
+
 async function queueOperation(input: {
   businessId: string
   entityType: OfflineEntityType
   entityId: string
   payload: Record<string, unknown>
   key: string
+  stockSnapshot?: StockSnapshotBaseline | null
 }): Promise<OfflineOperation> {
   const createdAt = timestamp()
   const operation: OfflineOperation = {
@@ -135,6 +220,7 @@ async function queueOperation(input: {
     payload: { body: input.payload },
     status: 'pending',
     attempts: 0,
+    stockSnapshot: input.stockSnapshot ?? null,
     createdAt,
     updatedAt: createdAt,
     nextAttemptAt: null,
@@ -142,8 +228,8 @@ async function queueOperation(input: {
     syncedAt: null,
     serverAck: null,
   }
-  await offlineDb.pendingOperations.add(operation)
-  return operation
+  const seq = await offlineDb.pendingOperations.add(operation)
+  return { ...operation, seq }
 }
 
 export async function recordOfflineSale(
@@ -154,7 +240,6 @@ export async function recordOfflineSale(
   const key = String((payload as IdentifiedPayload).idempotency_key ?? makeId('sale-key'))
   const body = { ...payload, idempotency_key: key, reference: String(payload.reference ?? `S-${key.slice(-8).toUpperCase()}`) }
   const createdAt = timestamp()
-  const record: OfflineRecord = { id, businessId, status: 'pending', payload: body, createdAt, updatedAt: createdAt }
   const lines = (Array.isArray(payload.items) ? payload.items : []) as SaleLine[]
   const items: OfflineSaleItem[] = lines.map((line) => ({
     id: makeId('sale-item'),
@@ -164,11 +249,60 @@ export async function recordOfflineSale(
     unitPrice: String(line.unit_price ?? '0'),
     lineTotal: (Number(line.quantity ?? '0') * Number(line.unit_price ?? '0') - Number(line.discount_amount ?? '0')).toFixed(2),
   }))
-  await offlineDb.transaction('rw', offlineDb.sales, offlineDb.saleItems, offlineDb.pendingOperations, async () => {
-    await offlineDb.sales.put(record)
-    await offlineDb.saleItems.bulkPut(items)
-    await queueOperation({ businessId, entityType: 'sale', entityId: id, payload: body, key })
-  })
+
+  const cached = await getCachedProducts(businessId)
+  const byId = new Map(cached.map((product) => [product.id, product]))
+  const quantities = new Map<string, string>()
+  for (const line of lines) {
+    const productId = String(line.product ?? '')
+    if (!productId) continue
+    const quantity = String(line.quantity ?? '0')
+    quantities.set(productId, String(Number(quantities.get(productId) ?? '0') + Number(quantity)))
+  }
+  for (const [productId, quantity] of quantities) {
+    const product = byId.get(productId)
+    if (!product) continue
+    const available = product.localStock ?? product.stock_quantity
+    if (Number(quantity) > Number(available)) {
+      throw new OfflineStockError(
+        `Only ${available} units of ${product.name} are available on this device. Refresh stock or reduce the quantity.`,
+      )
+    }
+  }
+
+  const capturedAt = cached.find((product) => quantities.has(product.id))?.stockCapturedAt ?? createdAt
+  const stockSnapshot = buildStockBaseline([...quantities.keys()], quantities, cached, capturedAt)
+  const record: OfflineRecord = {
+    id,
+    businessId,
+    status: 'pending',
+    payload: body,
+    stockSnapshot,
+    createdAt,
+    updatedAt: createdAt,
+  }
+  await offlineDb.transaction(
+    'rw',
+    [
+      offlineDb.sales,
+      offlineDb.saleItems,
+      offlineDb.pendingOperations,
+      offlineDb.products,
+      offlineDb.inventorySnapshots,
+    ],
+    async () => {
+      await offlineDb.sales.put(record)
+      await offlineDb.saleItems.bulkPut(items)
+      await queueOperation({ businessId, entityType: 'sale', entityId: id, payload: body, key, stockSnapshot })
+      for (const [productId, quantity] of quantities) {
+        const product = byId.get(productId)
+        if (!product) continue
+        const remaining = quantityAfterSale(product.localStock ?? product.stock_quantity, quantity)
+        await offlineDb.products.update(productId, { localStock: remaining })
+        await offlineDb.inventorySnapshots.update(snapshotId(businessId, productId), { localQuantity: remaining })
+      }
+    },
+  )
   return id
 }
 
@@ -243,6 +377,32 @@ export async function markOperationSyncing(id: number): Promise<OfflineOperation
   return { ...operation, status: 'syncing', attempts: operation.attempts + 1, updatedAt }
 }
 
+export async function recoverStaleSyncingOperations(
+  maxAttempts = MAX_SYNC_ATTEMPTS,
+): Promise<number> {
+  const stale = await offlineDb.pendingOperations.where('status').equals('syncing').toArray()
+  if (!stale.length) return 0
+  const updatedAt = timestamp()
+  await offlineDb.transaction('rw', offlineDb.pendingOperations, offlineDb.sales, async () => {
+    for (const operation of stale) {
+      if (operation.seq === undefined) continue
+      const exhausted = operation.attempts >= maxAttempts
+      await offlineDb.pendingOperations.update(operation.seq, {
+        status: exhausted ? 'failed' : 'pending',
+        lastError: exhausted
+          ? `Synchronisation was interrupted after ${operation.attempts} attempts. Review and retry.`
+          : 'Recovered after an interrupted synchronisation.',
+        nextAttemptAt: null,
+        updatedAt,
+      })
+      if (operation.entityType === 'sale' && !exhausted) {
+        await offlineDb.sales.update(operation.entityId, { stockConflict: false, updatedAt })
+      }
+    }
+  })
+  return stale.length
+}
+
 export async function markOperationSynced(
   id: number,
   ack: { id?: string; status?: string; syncedAt: string },
@@ -259,7 +419,12 @@ export async function markOperationSynced(
       updatedAt,
     })
     if (operation.entityType === 'sale') {
-      await offlineDb.sales.update(operation.entityId, { status: 'synced', serverId: ack.id ?? null, updatedAt })
+      await offlineDb.sales.update(operation.entityId, {
+        status: 'synced',
+        serverId: ack.id ?? null,
+        stockConflict: false,
+        updatedAt,
+      })
     }
     if (operation.entityType === 'expense') {
       await offlineDb.expenses.update(operation.entityId, { status: 'synced', serverId: ack.id ?? null, updatedAt })
@@ -273,18 +438,34 @@ export async function markOperationProblem(
   error: string,
   nextAttemptAt: string | null,
 ): Promise<void> {
-  await offlineDb.pendingOperations.update(id, {
-    status,
-    lastError: error,
-    nextAttemptAt,
-    updatedAt: timestamp(),
+  const operation = await getOperation(id)
+  const updatedAt = timestamp()
+  await offlineDb.transaction('rw', offlineDb.pendingOperations, offlineDb.sales, async () => {
+    await offlineDb.pendingOperations.update(id, {
+      status,
+      lastError: error,
+      nextAttemptAt,
+      updatedAt,
+    })
+    if (operation?.entityType === 'sale') {
+      await offlineDb.sales.update(operation.entityId, { stockConflict: status === 'conflict', updatedAt })
+    }
   })
 }
 
 export async function queueRetry(id: number): Promise<void> {
-  await offlineDb.pendingOperations.update(id, {
-    status: 'pending',
-    nextAttemptAt: null,
-    updatedAt: timestamp(),
+  const operation = await getOperation(id)
+  const updatedAt = timestamp()
+  await offlineDb.transaction('rw', offlineDb.pendingOperations, offlineDb.sales, async () => {
+    await offlineDb.pendingOperations.update(id, {
+      status: 'pending',
+      attempts: 0,
+      lastError: '',
+      nextAttemptAt: null,
+      updatedAt,
+    })
+    if (operation?.entityType === 'sale') {
+      await offlineDb.sales.update(operation.entityId, { stockConflict: false, updatedAt })
+    }
   })
 }

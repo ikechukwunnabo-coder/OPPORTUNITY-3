@@ -245,6 +245,15 @@ def test_dashboard_endpoint(auth_client, report_data):
     assert isinstance(data['recent_transactions'], list)
 
 
+def test_dashboard_recent_activity_includes_expense_records(auth_client, report_data):
+    data = auth_client.get('/api/reports/dashboard/').json()
+
+    expenses = [item for item in data['recent_transactions'] if item['type'] == 'expense']
+    assert len(expenses) == 2
+    assert {item['description'] for item in expenses} == {'Fuel', 'Rent'}
+    assert all(Decimal(item['amount']) > 0 for item in expenses)
+
+
 def test_dashboard_reports_consistent_after_void(auth_client, report_data, business):
     from apps.inventory.services import apply_movement
     from apps.products.models import Product
@@ -361,3 +370,15 @@ def test_sales_csv_export_is_filtered_and_business_scoped(
     other_rows = other_auth_client.get('/api/reports/sales-export/')
     assert other_rows.status_code == status.HTTP_200_OK
     assert len(other_rows.content.decode('utf-8').splitlines()) == 1
+
+
+def test_sales_csv_export_neutralises_formula_injection(auth_client, business, report_data):
+    Sale.objects.filter(business=business, reference='RPT-JAN-001').update(reference='=cmd')
+    Customer.objects.filter(business=business, name='Credit Customer').update(name='@cmd')
+
+    response = auth_client.get('/api/reports/sales-export/')
+
+    assert response.status_code == status.HTTP_200_OK
+    rows = response.content.decode('utf-8').splitlines()
+    assert rows[1].startswith("'=cmd,")
+    assert "'@cmd" in rows[2]

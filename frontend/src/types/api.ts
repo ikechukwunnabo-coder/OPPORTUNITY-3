@@ -11,6 +11,10 @@ export type User = {
   username: string
   phone?: string
   email_verified: boolean
+  terms_accepted?: boolean
+  privacy_accepted?: boolean
+  terms_accepted_at?: string | null
+  privacy_accepted_at?: string | null
 }
 
 export type LoginResponse = {
@@ -42,6 +46,30 @@ export type BusinessSettings = {
   invoice_prefix: string
   currency: string
   timezone: string
+}
+
+export type SubscriptionPlanSummary = {
+  id: string
+  code: string
+  name: string
+  description: string
+  monthly_price: string
+  annual_price: string
+  currency: string
+  max_users: number
+  max_products: number
+  features: string[]
+}
+
+export type SubscriptionStatus = {
+  business: string
+  has_subscription: boolean
+  plan: SubscriptionPlanSummary | null
+  status: string
+  starts_at: string | null
+  expires_at: string | null
+  is_active: boolean
+  days_remaining: number
 }
 
 export type ProductCategory = {
@@ -266,13 +294,14 @@ export type ProfitAndLossReport = {
 }
 
 export type RecentTransaction = {
-  type: 'sale' | 'payment'
+  type: 'sale' | 'payment' | 'expense'
   id: string
   reference: string
   date: string
   amount: string
   status?: string | null
   payment_type?: string
+  description?: string
 }
 
 export type DashboardReport = {

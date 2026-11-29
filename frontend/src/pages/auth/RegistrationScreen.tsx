@@ -11,8 +11,10 @@ const schema = z
     email: z.string().min(1, 'Email is required.').email('Enter a valid email address.'),
     username: z.string().min(2, 'Username must be at least 2 characters.'),
     phone: z.string().optional(),
-    password: z.string().min(8, 'Password must be at least 8 characters.'),
+    password: z.string().min(12, 'Password must be at least 12 characters.'),
     confirmPassword: z.string().min(1, 'Confirm your password.'),
+    acceptTerms: z.boolean().refine((value) => value, 'You must accept the Terms of Service.'),
+    acceptPrivacy: z.boolean().refine((value) => value, 'You must accept the Privacy Policy.'),
   })
   .refine((values) => values.password === values.confirmPassword, {
     path: ['confirmPassword'],
@@ -31,7 +33,15 @@ export function RegistrationScreen() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { email: '', username: '', phone: '', password: '', confirmPassword: '' },
+    defaultValues: {
+      email: '',
+      username: '',
+      phone: '',
+      password: '',
+      confirmPassword: '',
+      acceptTerms: false,
+      acceptPrivacy: false,
+    },
   })
 
   const onSubmit = handleSubmit(async (values) => {
@@ -41,6 +51,8 @@ export function RegistrationScreen() {
         username: values.username,
         phone: values.phone,
         password: values.password,
+        accept_terms: values.acceptTerms,
+        accept_privacy: values.acceptPrivacy,
       })
       toast.notify('Account created. Sign in to continue.')
       navigate('/login')
@@ -71,6 +83,38 @@ export function RegistrationScreen() {
               errors={errors}
               required
             />
+            <div className="space-y-3 border-t border-line pt-4">
+              <div className="flex items-start gap-3">
+                <input
+                  id="acceptTerms"
+                  type="checkbox"
+                  {...register('acceptTerms')}
+                  className="mt-1 h-5 w-5"
+                  aria-invalid={Boolean(errors.acceptTerms)}
+                />
+                <div className="text-sm text-ink">
+                  <label htmlFor="acceptTerms">I accept the Terms of Service.</label>{' '}
+                  <Link to="/terms" className="font-semibold text-navy underline">
+                    Read the terms
+                  </Link>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <input
+                  id="acceptPrivacy"
+                  type="checkbox"
+                  {...register('acceptPrivacy')}
+                  className="mt-1 h-5 w-5"
+                  aria-invalid={Boolean(errors.acceptPrivacy)}
+                />
+                <div className="text-sm text-ink">
+                  <label htmlFor="acceptPrivacy">I accept the Privacy Policy.</label>{' '}
+                  <Link to="/privacy" className="font-semibold text-navy underline">
+                    Read the privacy policy
+                  </Link>
+                </div>
+              </div>
+            </div>
             <Button type="submit" loading={isSubmitting || registerUser.isPending} className="w-full">
               Create account
             </Button>

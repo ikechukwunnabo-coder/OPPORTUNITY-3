@@ -2,7 +2,7 @@ import { forwardRef } from 'react'
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 
 export const inputClasses =
-  'h-11 w-full rounded-lg border border-navy/20 bg-white px-3 text-base text-deep-navy transition-colors placeholder:text-slate-400 hover:border-navy/40 focus:border-navy focus:outline-none disabled:cursor-not-allowed disabled:bg-ivory'
+  'h-11 w-full rounded-lg border border-navy/20 bg-white px-3 text-base text-deep-navy transition-colors placeholder:text-slate-400 hover:border-navy/40 focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:bg-ivory'
 
 type FormFieldProps = {
   id: string

@@ -1,5 +1,7 @@
 import uuid
+from datetime import timedelta
 
+from django.conf import settings as django_settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -16,8 +18,9 @@ from apps.businesses.models import (
     SubscriptionPlan,
     SubscriptionRecord,
 )
+from apps.businesses.services import active_subscription_for
 from apps.common.exceptions import require_fields
-from apps.common.permissions import IsBusinessMember, requested_business_id
+from apps.common.permissions import CanManageBusiness, IsBusinessMember, requested_business_id
 from apps.common.services import log_action
 
 from .serializers import (
@@ -28,7 +31,7 @@ from .serializers import (
 
 
 class BusinessScopedView(APIView):
-    permission_classes = [IsAuthenticated, IsBusinessMember]
+    permission_classes = [IsAuthenticated, IsBusinessMember, CanManageBusiness]
 
     def check_permissions(self, request):
         business_id = requested_business_id(self)
@@ -96,15 +99,19 @@ class BusinessRegisterView(APIView):
             settings = BusinessSettings.objects.create(business=business)
             settings_serializer.instance = settings
             settings_serializer.save()
-            plan = SubscriptionPlan.objects.filter(is_active=True).order_by(
-                'created_at', 'code'
-            ).first()
+            plan = SubscriptionPlan.objects.filter(code='starter', is_active=True).first()
+            if plan is None:
+                plan = SubscriptionPlan.objects.filter(is_active=True).order_by(
+                    'created_at', 'code'
+                ).first()
             if plan is not None:
                 SubscriptionRecord.objects.create(
                     business=business,
                     plan=plan,
                     status='trial',
                     starts_at=timezone.now(),
+                    expires_at=timezone.now()
+                    + timedelta(days=django_settings.SUBSCRIPTION_TRIAL_DAYS),
                 )
 
         log_action(
@@ -149,7 +156,7 @@ class BusinessMeView(BusinessScopedView):
             'business.updated',
             'business',
             business.id,
-            request.data,
+            serializer.validated_data,
             request,
         )
         return Response(BusinessSerializer(business).data)
@@ -175,7 +182,7 @@ class BusinessSettingsView(BusinessScopedView):
             'business_settings.updated',
             'business_settings',
             settings.id,
-            request.data,
+            serializer.validated_data,
             request,
         )
         return Response(BusinessSettingsSerializer(settings).data)
@@ -189,3 +196,53 @@ class SubscriptionPlanListView(APIView):
             'created_at', 'code'
         )
         return Response(SubscriptionPlanSerializer(plans, many=True).data)
+
+
+class SubscriptionStatusView(BusinessScopedView):
+    def get(self, request):
+        business = scoped_business(request, self)
+        record = SubscriptionRecord.objects.filter(business=business).select_related(
+            'plan'
+        ).order_by('-starts_at').first()
+        active = active_subscription_for([business.id])
+        if record is None:
+            return Response(
+                {
+                    'business': str(business.id),
+                    'has_subscription': False,
+                    'plan': None,
+                    'status': 'none',
+                    'starts_at': None,
+                    'expires_at': None,
+                    'is_active': False,
+                    'days_remaining': 0,
+                }
+            )
+        plan = record.plan
+        expires_at = record.expires_at
+        days_remaining = 0
+        if expires_at is not None:
+            days_remaining = max(0, (expires_at - timezone.now()).days)
+        return Response(
+            {
+                'business': str(business.id),
+                'has_subscription': True,
+                'plan': {
+                    'id': str(plan.id),
+                    'code': plan.code,
+                    'name': plan.name,
+                    'description': plan.description,
+                    'monthly_price': str(plan.monthly_price),
+                    'annual_price': str(plan.annual_price),
+                    'currency': plan.currency,
+                    'max_users': plan.max_users,
+                    'max_products': plan.max_products,
+                    'features': plan.features,
+                },
+                'status': record.status,
+                'starts_at': record.starts_at.isoformat(),
+                'expires_at': expires_at.isoformat() if expires_at else None,
+                'is_active': active is not None and active.id == record.id,
+                'days_remaining': days_remaining,
+            }
+        )

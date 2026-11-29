@@ -1,5 +1,7 @@
+import ipaddress
 import uuid
 
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from django.utils import timezone
@@ -32,7 +34,32 @@ def sanitize_changes(value):
         }
     if isinstance(value, (list, tuple)):
         return [sanitize_changes(item) for item in value]
+    if isinstance(value, (Decimal, uuid.UUID)):
+        return str(value)
+    if isinstance(value, (datetime, date, time)):
+        return value.isoformat()
     return value
+
+
+def csv_safe(value):
+    text = '' if value is None else str(value)
+    stripped = text.lstrip()
+    if stripped and stripped[0] in ('=', '+', '-', '@'):
+        return "'" + text
+    if any(ord(character) < 32 or ord(character) == 127 for character in text):
+        return "'" + text
+    return text
+
+
+def client_ip(request):
+    if request is None:
+        return None
+    for candidate in (request.META.get('HTTP_X_REAL_IP'), request.META.get('REMOTE_ADDR')):
+        try:
+            return str(ipaddress.ip_address(str(candidate).strip()))
+        except (ValueError, AttributeError):
+            continue
+    return None
 
 
 def generate_reference(prefix, model=None, business=None):
@@ -54,12 +81,8 @@ def decimal_string(value):
 def log_action(business, user, action, entity_type, entity_id=None, changes=None, request=None):
     from apps.audit.models import AuditLog
 
-    ip_address = None
-    user_agent = ''
-    if request is not None:
-        forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
-        ip_address = forwarded.split(',')[0].strip() or request.META.get('REMOTE_ADDR')
-        user_agent = request.META.get('HTTP_USER_AGENT', '')
+    ip_address = client_ip(request)
+    user_agent = request.META.get('HTTP_USER_AGENT', '') if request is not None else ''
 
     return AuditLog.objects.create(
         business=business,

@@ -5,6 +5,8 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
+from apps.accounts.tokens import hash_reset_token
+from conftest import raw_reset_token
 
 
 @pytest.mark.django_db
@@ -16,6 +18,8 @@ def test_register_creates_user_and_returns_profile():
             'username': 'newowner',
             'password': 'TestPass123!',
             'phone': '+2348010000000',
+            'accept_terms': True,
+            'accept_privacy': True,
         },
         format='json',
     )
@@ -24,6 +28,10 @@ def test_register_creates_user_and_returns_profile():
     assert response.data['username'] == 'newowner'
     assert response.data['phone'] == '+2348010000000'
     assert response.data['email_verified'] is False
+    assert response.data['terms_accepted'] is True
+    assert response.data['privacy_accepted'] is True
+    assert response.data['terms_accepted_at'] is not None
+    assert response.data['privacy_accepted_at'] is not None
     user = User.objects.get(email='new@example.com')
     assert user.check_password('TestPass123!')
 
@@ -79,12 +87,14 @@ def test_password_reset_and_confirm(user):
     user.refresh_from_db()
     assert user.password_reset_token is not None
     assert len(mail.outbox) == 1
-    assert str(user.password_reset_token) in mail.outbox[0].body
+    reset_token = raw_reset_token(mail.outbox[0])
+    assert user.password_reset_token == hash_reset_token(reset_token)
+    assert reset_token in mail.outbox[0].body
 
     response = client.post(
         '/api/auth/password-reset-confirm/',
         {
-            'token': str(user.password_reset_token),
+            'token': reset_token,
             'new_password': 'ChangedPass123!',
         },
         format='json',

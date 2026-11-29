@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useBusiness } from '../../api/businesses'
 import { useProducts } from '../../api/products'
-import { PaginationControls, QueryState } from '../../components/common'
+import { OfflineStockNotice, PaginationControls, QueryState } from '../../components/common'
 import { ListPage } from '../../components/screens'
 import { Input, StatusPill, type Column } from '../../components/ui'
 import { formatMoney } from '../../lib/format'
 import { useOfflineSync } from '../../offline/offlineContext'
+import { isStockSnapshotStale } from '../../offline/stock'
 import { getCachedProducts } from '../../offline/store'
 import type { CachedProduct } from '../../offline/types'
 import type { Product } from '../../types/api'
@@ -20,6 +21,8 @@ export function ProductListScreen() {
   const [cachedProducts, setCachedProducts] = useState<CachedProduct[]>([])
   const products = useProducts({ page, page_size: pageSize, search, ordering: 'name' })
   const currency = business.data?.currency ?? 'NGN'
+  const lastCapturedAt = cachedProducts.map((product) => product.stockCapturedAt).filter(Boolean).sort()[0]
+  const stockIsStale = !isOnline && cachedProducts.length > 0 && isStockSnapshotStale(lastCapturedAt ?? '')
 
   useEffect(() => {
     if (isOnline) return
@@ -30,7 +33,13 @@ export function ProductListScreen() {
     { key: 'name', label: 'Product' },
     { key: 'sku', label: 'SKU' },
     { key: 'selling_price', label: 'Price', align: 'right', render: (row) => formatMoney(row.selling_price, currency) },
-    { key: 'stock_quantity', label: 'Stock', align: 'right' },
+    {
+      key: 'stock_quantity',
+      label: 'Stock',
+      align: 'right',
+      render: (row) =>
+        'localStock' in row && typeof row.localStock === 'string' ? row.localStock : row.stock_quantity,
+    },
     {
       key: 'is_active',
       label: 'Status',
@@ -47,7 +56,11 @@ export function ProductListScreen() {
   const listPage = (rows: Product[], count: number) => (
     <ListPage
       title="Products"
-      description={isOnline ? 'Manage your catalogue, prices, and stock levels.' : 'Previously synchronised products are available offline.'}
+      description={
+        isOnline
+          ? 'Manage your catalogue, prices, and stock levels.'
+          : 'Previously synchronised products and locally reserved stock are available offline.'
+      }
       columns={columns}
       rows={rows}
       caption="Product catalogue"
@@ -73,7 +86,14 @@ export function ProductListScreen() {
     </ListPage>
   )
 
-  if (!isOnline) return listPage(offlineRows, offlineRows.length)
+  if (!isOnline) {
+    return (
+      <div className="space-y-5">
+        <OfflineStockNotice stale={stockIsStale} lastCapturedAt={lastCapturedAt} />
+        {listPage(offlineRows, offlineRows.length)}
+      </div>
+    )
+  }
 
   return (
     <QueryState query={products} loadingLabel="Loading products">

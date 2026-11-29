@@ -4,7 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.response import Response
 
-from apps.common.permissions import IsBusinessMember
+from apps.common.permissions import CanManageCustomers, IsBusinessMember
 from apps.common.viewsets import BusinessScopedViewSetMixin
 from apps.customers.models import Customer
 from apps.customers.serializers import (
@@ -20,7 +20,7 @@ from apps.customers.services import customer_balance, customer_transaction_histo
 class CustomerViewSet(BusinessScopedViewSetMixin, viewsets.ModelViewSet):
     queryset = Customer.objects.select_related('business').filter(is_deleted=False)
     serializer_class = CustomerSerializer
-    permission_classes = [IsBusinessMember]
+    permission_classes = [IsBusinessMember, CanManageCustomers]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     search_fields = ['name', 'phone', 'email']
     filterset_fields = ['is_active']

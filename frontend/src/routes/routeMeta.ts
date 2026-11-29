@@ -38,6 +38,11 @@ export const authRoutes: RouteMeta[] = [
   { path: '/verify-email', label: 'Email verification', group: 'system', icon: 'check' },
 ]
 
+export const legalRoutes: RouteMeta[] = [
+  { path: '/terms', label: 'Terms of Service', group: 'system', icon: 'check' },
+  { path: '/privacy', label: 'Privacy Policy', group: 'system', icon: 'check' },
+]
+
 export const onboardingRoutes: RouteMeta[] = [
   { path: '/onboarding/welcome', label: 'Welcome', group: 'system', icon: 'check' },
   { path: '/onboarding/business', label: 'Business information', group: 'system', icon: 'settings' },
@@ -46,7 +51,12 @@ export const onboardingRoutes: RouteMeta[] = [
   { path: '/onboarding/products', label: 'Initial product setup', group: 'system', icon: 'products' },
 ]
 
-export const allRoutes: RouteMeta[] = [...authRoutes, ...onboardingRoutes, ...mainRoutes]
+export const allRoutes: RouteMeta[] = [
+  ...authRoutes,
+  ...legalRoutes,
+  ...onboardingRoutes,
+  ...mainRoutes,
+]
 
 export const routeGroups: { group: RouteGroup; label: string }[] = [
   { group: 'overview', label: 'Overview' },

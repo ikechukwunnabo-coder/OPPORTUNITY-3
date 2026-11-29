@@ -11,7 +11,9 @@ from apps.businesses.models import (
 
 @pytest.mark.django_db
 def test_business_register_creates_related_records(auth_client, user):
-    plan = SubscriptionPlan.objects.create(code='starter', name='Starter Plan')
+    plan, _ = SubscriptionPlan.objects.get_or_create(
+        code='starter', defaults={'name': 'Starter Plan'}
+    )
     response = auth_client.post(
         '/api/businesses/register/',
         {
@@ -35,6 +37,8 @@ def test_business_register_creates_related_records(auth_client, user):
     record = SubscriptionRecord.objects.get(business=business)
     assert record.plan_id == plan.id
     assert record.status == 'trial'
+    assert record.expires_at is not None
+    assert record.expires_at > record.starts_at
 
 
 @pytest.mark.django_db
@@ -101,4 +105,7 @@ def test_subscription_plans_list(auth_client):
     SubscriptionPlan.objects.create(code='hidden', name='Hidden', is_active=False)
     response = auth_client.get('/api/businesses/subscription-plans/')
     assert response.status_code == 200
-    assert [plan['code'] for plan in response.data] == ['free']
+    codes = [plan['code'] for plan in response.data]
+    assert 'free' in codes
+    assert 'hidden' not in codes
+    assert {'starter', 'growth', 'pro'}.issubset(set(codes))

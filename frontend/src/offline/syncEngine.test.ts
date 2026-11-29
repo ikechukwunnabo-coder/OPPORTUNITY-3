@@ -1,7 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { offlineDb } from './db'
-import { recordOfflineExpense, recordOfflineSale } from './store'
+import {
+  MAX_SYNC_ATTEMPTS,
+  cacheProducts,
+  getOperation,
+  recordOfflineExpense,
+  recordOfflineSale,
+  recoverStaleSyncingOperations,
+} from './store'
 import { syncPendingOperations } from './syncEngine'
+import type { Product } from '../types/api'
+
+function serverProduct(stock: string): Product {
+  return {
+    id: 'p1',
+    business: 'business-1',
+    category: null,
+    name: 'Linen fabric',
+    sku: 'LIN-001',
+    unit: 'yard',
+    selling_price: '1500.00',
+    cost_price: '900.00',
+    stock_quantity: stock,
+    reorder_level: '1.000',
+    track_inventory: true,
+    is_active: true,
+  }
+}
 
 function jsonResponse(status: number, body: unknown) {
   return {
@@ -121,5 +146,90 @@ describe('offline synchronisation engine', () => {
     expect(stored[0].status).toBe('failed')
     expect(stored[0].attempts).toBe(1)
     expect(stored[0].nextAttemptAt).toBeTruthy()
+  })
+
+  it('marks a sale as a stock conflict without posting it when cached stock changed', async () => {
+    await cacheProducts('business-1', [serverProduct('5.000')])
+    await recordOfflineSale('business-1', {
+      items: [{ product: 'p1', quantity: '2', unit_price: '1500.00' }],
+    })
+
+    await cacheProducts('business-1', [serverProduct('4.000')])
+
+    const fetchMock = vi.fn(async () => jsonResponse(201, { id: 'unexpected' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const summary = await syncPendingOperations()
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(summary.conflicts).toBe(1)
+    expect(summary.synced).toBe(0)
+    const stored = await offlineDb.pendingOperations.toArray()
+    expect(stored[0].status).toBe('conflict')
+    expect(stored[0].lastError).toContain('Stock changed while this sale was offline')
+    const localSale = await offlineDb.sales.toArray()
+    expect(localSale[0].stockConflict).toBe(true)
+  })
+
+  it('recovers stale syncing operations on startup and retries them', async () => {
+    await recordOfflineExpense('business-1', {
+      description: 'Interrupted payment',
+      amount: '2500.00',
+      expense_date: '2026-11-29',
+      payment_method: 'cash',
+    })
+    const queued = await offlineDb.pendingOperations.toArray()
+    const seq = queued[0].seq as number
+    await offlineDb.pendingOperations.update(seq, {
+      status: 'syncing',
+      attempts: 1,
+      updatedAt: new Date().toISOString(),
+    })
+
+    const recovered = await recoverStaleSyncingOperations()
+
+    expect(recovered).toBe(1)
+    expect((await getOperation(seq))?.status).toBe('pending')
+
+    vi.stubGlobal('fetch', vi.fn(async (url: unknown) => {
+      if (String(url).includes('/sync/operations/')) return jsonResponse(201, { id: 'recovery-ack' })
+      return jsonResponse(201, { id: 'expense-recovered', status: 'completed' })
+    }))
+
+    const summary = await syncPendingOperations()
+
+    expect(summary.synced).toBe(1)
+    expect((await getOperation(seq))?.status).toBe('synced')
+  })
+
+  it('stops retrying stale syncing operations after the retry limit', async () => {
+    await recordOfflineExpense('business-1', {
+      description: 'Exhausted retry',
+      amount: '900.00',
+      expense_date: '2026-11-29',
+      payment_method: 'cash',
+    })
+    const queued = await offlineDb.pendingOperations.toArray()
+    const seq = queued[0].seq as number
+    await offlineDb.pendingOperations.update(seq, {
+      status: 'syncing',
+      attempts: MAX_SYNC_ATTEMPTS,
+      updatedAt: new Date().toISOString(),
+    })
+
+    const recovered = await recoverStaleSyncingOperations()
+
+    expect(recovered).toBe(1)
+    const stored = await getOperation(seq)
+    expect(stored?.status).toBe('failed')
+    expect(stored?.lastError).toContain(`interrupted after ${MAX_SYNC_ATTEMPTS} attempts`)
+
+    const fetchMock = vi.fn(async () => jsonResponse(201, { id: 'unexpected' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const summary = await syncPendingOperations()
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(summary.failed).toBe(1)
   })
 })

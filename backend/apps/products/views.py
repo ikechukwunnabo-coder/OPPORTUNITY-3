@@ -2,7 +2,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets
 from rest_framework.filters import SearchFilter
 
-from apps.common.permissions import IsBusinessMember
+from apps.common.permissions import CanManageProducts, IsBusinessMember
 from apps.common.viewsets import BusinessScopedViewSetMixin
 from apps.products.models import Product, ProductCategory
 from apps.products.serializers import ProductCategorySerializer, ProductSerializer
@@ -10,7 +10,7 @@ from apps.products.serializers import ProductCategorySerializer, ProductSerializ
 
 class ProductScopedViewSet(BusinessScopedViewSetMixin, viewsets.ModelViewSet):
     queryset = Product.objects.all()
-    permission_classes = [IsBusinessMember]
+    permission_classes = [IsBusinessMember, CanManageProducts]
     filter_backends = [DjangoFilterBackend, SearchFilter]
 
     def get_queryset(self):

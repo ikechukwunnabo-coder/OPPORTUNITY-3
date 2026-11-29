@@ -112,6 +112,7 @@ def inventory_summary(business):
 def dashboard(business):
     from apps.customers.models import Customer
     from apps.customers.services import customer_balance
+    from apps.expenses.models import Expense
     from apps.products.models import Product
 
     now = timezone.now()
@@ -137,6 +138,7 @@ def dashboard(business):
 
     recent_sales = Sale.objects.filter(business=business).order_by('-sale_date')[:5]
     recent_payments = Payment.objects.filter(business=business).order_by('-payment_date')[:5]
+    recent_expenses = Expense.objects.filter(business=business, is_deleted=False).order_by('-expense_date')[:5]
     recent_transactions = [
         *[
             {
@@ -159,6 +161,17 @@ def dashboard(business):
                 'payment_type': p.payment_type,
             }
             for p in recent_payments
+        ],
+        *[
+            {
+                'type': 'expense',
+                'id': str(e.id),
+                'reference': e.reference,
+                'description': e.description,
+                'date': e.expense_date,
+                'amount': e.amount,
+            }
+            for e in recent_expenses
         ],
     ]
     recent_transactions.sort(key=lambda item: item['date'], reverse=True)

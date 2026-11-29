@@ -5,7 +5,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.response import Response
 
-from apps.common.permissions import IsBusinessMember
+from apps.common.permissions import CanRecordPayments, CanRecordSales, IsBusinessMember
 from apps.common.viewsets import BusinessScopedViewSetMixin
 from apps.customers.models import Customer
 from apps.purchases.models import Purchase
@@ -28,7 +28,7 @@ class SaleViewSet(BusinessScopedViewSetMixin, viewsets.ModelViewSet):
         'items',
         'payments',
     )
-    permission_classes = [IsBusinessMember]
+    permission_classes = [IsBusinessMember, CanRecordSales]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     search_fields = ['reference', 'notes', 'customer__name']
     filterset_fields = ['status', 'currency', 'customer']
@@ -129,7 +129,7 @@ class PaymentViewSet(BusinessScopedViewSetMixin, viewsets.ModelViewSet):
         'recorded_by',
     )
     serializer_class = PaymentSerializer
-    permission_classes = [IsBusinessMember]
+    permission_classes = [IsBusinessMember, CanRecordPayments]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     search_fields = ['reference', 'sale__reference', 'customer__name']
     filterset_fields = ['payment_type', 'direction', 'method', 'sale', 'customer']

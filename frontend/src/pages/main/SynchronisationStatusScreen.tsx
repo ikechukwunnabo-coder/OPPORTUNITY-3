@@ -57,6 +57,15 @@ export function SynchronisationStatusScreen() {
         }
       />
 
+      {counts.conflicts > 0 ? (
+        <StateBlock
+          variant="error"
+          title="Conflicts need correction"
+          description="Stale-stock sales are never posted as authoritative. Refresh products, correct the sale on this device, then retry."
+          compact
+        />
+      ) : null}
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: 'Network', value: isOnline ? 'Online' : 'Offline', pill: isOnline ? 'success' : 'error' },
@@ -111,6 +120,9 @@ export function SynchronisationStatusScreen() {
                   <p>Attempts: {operation.attempts}</p>
                   <p>Created: {formatDate(operation.createdAt)}</p>
                   <p>Next retry: {formatDate(operation.nextAttemptAt)}</p>
+                  {operation.stockSnapshot?.products.length ? (
+                    <p>Stock snapshot: {formatDate(operation.stockSnapshot.capturedAt)}</p>
+                  ) : null}
                 </div>
                 {operation.lastError ? (
                   <p className="mt-2 rounded bg-error/10 p-2 text-xs font-semibold text-error">{operation.lastError}</p>
@@ -128,7 +140,11 @@ export function SynchronisationStatusScreen() {
                     onClick={() => void retry(operation)}
                     disabled={!isOnline || isSyncing}
                   >
-                    {operation.status === 'conflict' ? 'Retry after correction' : 'Retry now'}
+                    {operation.status === 'conflict'
+                      ? operation.entityType === 'sale'
+                        ? 'Refresh stock and retry'
+                        : 'Retry after correction'
+                      : 'Retry now'}
                   </Button>
                 ) : null}
               </div>

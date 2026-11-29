@@ -25,7 +25,13 @@ export function MetricCard({ label, value, hint, icon, actionLabel, onAction }: 
         <div className="flex items-end justify-between gap-3">
           <p className="text-xs text-ink">{hint}</p>
           {actionLabel && onAction ? (
-            <Button variant="ghost" size="sm" onClick={onAction} className="-mr-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onAction}
+              aria-label={`${actionLabel}: ${label}`}
+              className="-mr-2"
+            >
               {actionLabel}
               <Icon name="arrowRight" size={15} />
             </Button>

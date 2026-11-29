@@ -1,7 +1,14 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
-import { allRoutes, authRoutes, mainRoutes, onboardingRoutes, samplePathFor } from './routeMeta'
+import {
+  allRoutes,
+  authRoutes,
+  legalRoutes,
+  mainRoutes,
+  onboardingRoutes,
+  samplePathFor,
+} from './routeMeta'
 
 const expectedHeadings: Record<string, string> = {
   '/login': 'Sign in to SMARTBIZ',
@@ -9,6 +16,8 @@ const expectedHeadings: Record<string, string> = {
   '/forgot-password': 'Reset your password',
   '/reset-password': 'Set a new password',
   '/verify-email': 'Verify your email',
+  '/terms': 'Terms of Service',
+  '/privacy': 'Privacy Policy',
   '/onboarding/welcome': 'Set up SMARTBIZ',
   '/onboarding/business': 'Tell us about your business',
   '/onboarding/category': 'What does your business sell?',
@@ -38,9 +47,14 @@ const expectedHeadings: Record<string, string> = {
 
 describe('screen routes', () => {
   it('covers every route in routeMeta', () => {
-    const configured = [...authRoutes, ...onboardingRoutes, ...mainRoutes].map((route) => route.path)
+    const configured = [
+      ...authRoutes,
+      ...legalRoutes,
+      ...onboardingRoutes,
+      ...mainRoutes,
+    ].map((route) => route.path)
     expect(configured.sort()).toEqual(allRoutes.map((route) => route.path).sort())
-    expect(configured).toHaveLength(30)
+    expect(configured).toHaveLength(32)
   })
 
   it.each(allRoutes.map((route) => route.path))('renders %s', async (path) => {

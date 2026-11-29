@@ -3,7 +3,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import viewsets
 from rest_framework.filters import SearchFilter
 
-from apps.common.permissions import IsBusinessMember
+from apps.common.permissions import CanManageFinances, IsBusinessMember
 from apps.common.viewsets import BusinessScopedViewSetMixin
 from apps.expenses.models import Expense, ExpenseCategory
 from apps.expenses.serializers import (
@@ -23,7 +23,7 @@ class ScopedIsBusinessMember(IsBusinessMember):
 
 class ExpenseScopedViewSet(BusinessScopedViewSetMixin, viewsets.ModelViewSet):
     queryset = Expense.objects.all()
-    permission_classes = [ScopedIsBusinessMember]
+    permission_classes = [ScopedIsBusinessMember, CanManageFinances]
     filter_backends = [DjangoFilterBackend, SearchFilter]
 
     def get_queryset(self):

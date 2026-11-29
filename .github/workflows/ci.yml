@@ -24,7 +24,15 @@ jobs:
       - run: npm test
       - run: npm run test:coverage
       - run: npm run build
+      - run: npm run check:bundle
       - run: npm audit --audit-level=high --omit=dev
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-verification
+          path: frontend/coverage
+          if-no-files-found: ignore
+          retention-days: 7
 
   backend:
     runs-on: ubuntu-latest
@@ -63,11 +71,24 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
       - run: python manage.py check
+      - run: python manage.py check --deploy
+      - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --noinput
-      - run: pytest --cov=apps --cov-report=term-missing --cov-report=xml
+      - run: pytest --cov=apps --cov-report=term-missing --cov-report=xml --junitxml=junit.xml
       - run: pip install pip-audit==2.9.0 bandit==1.9.2
-      - run: pip-audit -r requirements.txt
-      - run: bandit -q -ll -r apps config
+      - run: pip-audit -r requirements.txt --format json > pip-audit.json
+      - run: bandit -ll -r apps config -f json -o bandit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-verification
+          path: |
+            backend/junit.xml
+            backend/coverage.xml
+            backend/pip-audit.json
+            backend/bandit.json
+          if-no-files-found: ignore
+          retention-days: 7
 
   e2e:
     runs-on: ubuntu-latest
@@ -131,6 +152,16 @@ jobs:
         run: |
           cp .env.production.example .env.production
           docker compose --env-file .env.production -f docker-compose.production.yml config --quiet
+      - name: Validate operational scripts
+        run: bash -n scripts/*.sh
+      - name: Exercise script dry runs
+        run: |
+          bash scripts/alert-webhook.sh --dry-run --severity info --source ci --message "CI preflight"
+          bash scripts/health-alert.sh --dry-run
+          bash scripts/smoke.sh --dry-run
+          DRY_RUN=1 bash scripts/backup.sh
+          bash scripts/verify-backup.sh ./backups/missing.dump.gz --dry-run
+          bash scripts/restore.sh ./backups/missing.dump.gz --dry-run
       - name: Build production images
         run: |
           docker build -f infrastructure/docker/backend.production.Dockerfile -t smartbiz-backend-ci .

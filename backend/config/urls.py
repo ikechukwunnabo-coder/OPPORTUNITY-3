@@ -1,3 +1,6 @@
+import os
+
+from django.conf import settings
 from django.contrib import admin
 from django.db import Error, connection
 from django.http import JsonResponse
@@ -13,12 +16,12 @@ def health(request):
     return JsonResponse({'status': 'ok', 'database': 'ok'})
 
 
+def enabled(flag):
+    return os.environ.get(flag, '').strip().lower() in ('1', 'true', 'yes')
+
+
 urlpatterns = [
-    path('admin/', admin.site.urls),
     path('health/', health),
-    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-    path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
     path('api/auth/', include(('apps.accounts.urls', 'accounts'), namespace='accounts')),
     path('api/businesses/', include(('apps.businesses.urls', 'businesses'), namespace='businesses')),
     path('api/products/', include(('apps.products.urls', 'products'), namespace='products')),
@@ -32,3 +35,15 @@ urlpatterns = [
     path('api/sync/', include(('apps.synchronization.urls', 'synchronization'), namespace='synchronization')),
     path('api/audit/', include(('apps.audit.urls', 'audit'), namespace='audit')),
 ]
+
+if not settings.IS_PRODUCTION or enabled('DJANGO_ENABLE_ADMIN'):
+    urlpatterns.insert(0, path('admin/', admin.site.urls))
+
+if not settings.IS_PRODUCTION or enabled('DJANGO_ENABLE_API_DOCS'):
+    urlpatterns.extend(
+        [
+            path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+            path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+            path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
+        ]
+    )

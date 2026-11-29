@@ -41,7 +41,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
               <Icon name="check" size={16} />
             </span>
             <p className="flex-1 text-sm text-deep-navy">{toast.message}</p>
-            <Button variant="ghost" size="sm" onClick={() => dismiss(toast.id)} aria-label="Dismiss message" className="h-9 w-9 p-0">
+            <Button variant="ghost" size="sm" onClick={() => dismiss(toast.id)} aria-label="Dismiss message" className="h-11 w-11 p-0">
               <Icon name="close" size={16} />
             </Button>
           </div>

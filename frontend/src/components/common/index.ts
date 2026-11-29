@@ -1,4 +1,5 @@
 export { FormErrorSummary } from './FormErrorSummary'
+export { OfflineStockNotice } from './OfflineStockNotice'
 export { PaginationControls } from './PaginationControls'
 export { QueryState } from './QueryState'
 export { RhfInput, RhfSelect, RhfTextarea } from './RhfFields'

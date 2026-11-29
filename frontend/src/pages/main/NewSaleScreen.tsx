@@ -7,13 +7,20 @@ import { useBusiness } from '../../api/businesses'
 import { useCustomers } from '../../api/customers'
 import { useProducts } from '../../api/products'
 import { useCreateSale } from '../../api/sales'
-import { FormErrorSummary, RhfInput, RhfSelect } from '../../components/common'
+import { FormErrorSummary, OfflineStockNotice, RhfInput, RhfSelect } from '../../components/common'
 import { Button, Card, Icon, useToast } from '../../components/ui'
 import { PageHeader } from '../../components/screens'
 import { idempotencyKey } from '../../lib/format'
 import { APIError } from '../../lib/apiClient'
 import { useOfflineSync } from '../../offline/offlineContext'
-import { getCachedBusiness, getCachedCustomers, getCachedProducts, recordOfflineSale } from '../../offline/store'
+import {
+  OfflineStockError,
+  getCachedBusiness,
+  getCachedCustomers,
+  getCachedProducts,
+  recordOfflineSale,
+} from '../../offline/store'
+import { isStockSnapshotStale } from '../../offline/stock'
 import type { CachedCustomer, CachedProduct } from '../../offline/types'
 
 const amount = z.string().regex(/^\d+(\.\d{1,2})?$/, 'Enter a valid amount.')
@@ -52,6 +59,8 @@ export function NewSaleScreen() {
   const [cachedCustomers, setCachedCustomers] = useState<CachedCustomer[]>([])
   const [cachedCurrency, setCachedCurrency] = useState('NGN')
   const [cachedBusinessId, setCachedBusinessId] = useState('local-business')
+  const [stockNotice, setStockNotice] = useState<{ stale: boolean; lastCapturedAt?: string }>({ stale: false })
+  const [conflictMessage, setConflictMessage] = useState<string | null>(null)
   const customers = useCustomers({ page_size: 200, is_active: 'true' })
   const createSale = useCreateSale()
   const key = useMemo(() => idempotencyKey('sale'), [])
@@ -75,8 +84,18 @@ export function NewSaleScreen() {
   const { fields: paymentFields, append: appendPayment, remove: removePayment } = useFieldArray({ control, name: 'payments' })
 
   useEffect(() => {
-    if (isOnline) return
-    void getCachedProducts(business.data?.id).then(setCachedProducts)
+    if (isOnline) {
+      setStockNotice({ stale: false })
+      return
+    }
+    void getCachedProducts(business.data?.id).then((products) => {
+      setCachedProducts(products)
+      const captured = products.map((product) => product.stockCapturedAt).filter(Boolean).sort()[0]
+      setStockNotice({
+        stale: products.length > 0 && isStockSnapshotStale(captured ?? ''),
+        lastCapturedAt: captured,
+      })
+    })
     void getCachedCustomers(business.data?.id).then(setCachedCustomers)
     void getCachedBusiness().then((cached) => {
       if (cached?.currency) setCachedCurrency(cached.currency)
@@ -108,9 +127,16 @@ export function NewSaleScreen() {
       idempotency_key: key,
     }
     const queueOffline = async () => {
-      await recordOfflineSale(business.data?.id ?? cachedBusinessId, payload)
-      toast.notify('Sale saved on this device. It is pending synchronisation.')
-      navigate('/app/synchronization')
+      try {
+        await recordOfflineSale(business.data?.id ?? cachedBusinessId, payload)
+        setConflictMessage(null)
+        toast.notify('Sale saved on this device. It is pending synchronisation.')
+        navigate('/app/synchronization')
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'This sale could not be queued.'
+        setConflictMessage(message)
+        toast.notify(message)
+      }
     }
     if (!isOnline) {
       await queueOffline()
@@ -118,19 +144,36 @@ export function NewSaleScreen() {
     }
     try {
       const sale = await createSale.mutateAsync(payload)
+      setConflictMessage(null)
       navigate(`/app/sales/${sale.id}`)
     } catch (error) {
       if (error instanceof APIError && error.status === 0) {
         await queueOffline()
+        return
       }
+      if (error instanceof OfflineStockError) {
+        setConflictMessage(error.message)
+        return
+      }
+      const message =
+        error instanceof APIError && error.status === 409
+          ? 'Stock changed before the sale was confirmed. Review stock and try again.'
+          : error instanceof Error
+            ? error.message
+            : 'We could not record this sale.'
+      setConflictMessage(message)
+      toast.notify(message)
     }
   })
 
   const availableProducts = isOnline ? products.data?.results ?? [] : cachedProducts
-  const productOptions = availableProducts.map((product) => ({
-    value: product.id,
-    label: `${product.name} (${product.selling_price})`,
-  }))
+  const productOptions = availableProducts.map((product) => {
+    const stock = 'localStock' in product && product.localStock !== undefined ? product.localStock : product.stock_quantity
+    return {
+      value: product.id,
+      label: `${product.name} (${stock} in stock, ${product.selling_price})`,
+    }
+  })
   const availableCustomers = isOnline ? customers.data?.results ?? [] : cachedCustomers
   const customerOptions = availableCustomers.map((customer) => ({
     value: customer.id,
@@ -143,6 +186,13 @@ export function NewSaleScreen() {
         title="New sale"
         description="Record one or more products and any payment received at the point of sale."
       />
+      {!isOnline || conflictMessage ? (
+        <OfflineStockNotice
+          stale={stockNotice.stale}
+          conflictMessage={conflictMessage}
+          lastCapturedAt={stockNotice.lastCapturedAt}
+        />
+      ) : null}
       <Card>
         <form noValidate onSubmit={onSubmit} className="space-y-5">
         <FormErrorSummary error={createSale.error} />

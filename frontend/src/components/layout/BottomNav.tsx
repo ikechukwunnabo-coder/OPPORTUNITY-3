@@ -37,9 +37,15 @@ export function BottomNav() {
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-navy/10 bg-white/95 backdrop-blur md:hidden"
       aria-label="Mobile navigation"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setMoreOpen(false)
+      }}
     >
       {moreOpen ? (
-        <div className="absolute inset-x-0 bottom-full max-h-[60vh] overflow-y-auto border-t border-line bg-white p-4 shadow-lift">
+        <div
+          id="mobile-more-screens"
+          className="absolute inset-x-0 bottom-full max-h-[60vh] overflow-y-auto border-t border-line bg-white p-4 shadow-lift"
+        >
           <div className="mb-3 flex items-center justify-between">
             <p className="text-sm font-semibold text-deep-navy">More screens</p>
             <button
@@ -88,6 +94,7 @@ export function BottomNav() {
           type="button"
           onClick={() => setMoreOpen((open) => !open)}
           aria-expanded={moreOpen}
+          aria-controls="mobile-more-screens"
           className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
             moreOpen ? 'text-navy' : 'text-ink'
           }`}

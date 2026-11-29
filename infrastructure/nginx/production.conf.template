@@ -25,6 +25,7 @@ server {
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Permissions-Policy "camera=(), geolocation=(), microphone=()" always;
+    add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests" always;
 
     root /usr/share/nginx/html;
     index index.html;
@@ -37,6 +38,14 @@ server {
     location = /healthz {
         access_log off;
         return 200 "ok\n";
+    }
+
+    location ^~ /admin/ {
+        return 404;
+    }
+
+    location ^~ /static/admin/ {
+        return 404;
     }
 
     location = /sw.js {
@@ -62,6 +71,7 @@ server {
         proxy_set_header Upgrade $$http_upgrade;
         proxy_set_header Connection $$connection_upgrade;
         proxy_read_timeout 120s;
+        proxy_hide_header Content-Security-Policy;
         proxy_redirect off;
     }
 
@@ -72,16 +82,7 @@ server {
         proxy_set_header X-Real-IP $$remote_addr;
         proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
-        proxy_redirect off;
-    }
-
-    location /admin/ {
-        proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT};
-        proxy_http_version 1.1;
-        proxy_set_header Host $$host;
-        proxy_set_header X-Real-IP $$remote_addr;
-        proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto https;
+        proxy_hide_header Content-Security-Policy;
         proxy_redirect off;
     }
 

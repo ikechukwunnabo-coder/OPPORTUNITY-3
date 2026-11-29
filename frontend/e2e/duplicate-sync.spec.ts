@@ -20,7 +20,7 @@ test('duplicate sync journey replays an idempotency key without creating a secon
   const note = uniqueName('E2E duplicate sync')
   await ensureOfflineReady(page)
   await context.setOffline(true)
-  await recordOfflineSale(page, `${e2e.owner.product_name} (${e2e.owner.product_price})`, note)
+  await recordOfflineSale(page, e2e.owner.product_id!, note)
 
   const operations = await readPendingOperations(page)
   const operation = operations.find((item) => item.status === 'pending')

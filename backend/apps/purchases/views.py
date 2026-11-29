@@ -5,7 +5,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.response import Response
 
-from apps.common.permissions import IsBusinessMember
+from apps.common.permissions import CanManageFinances, IsBusinessMember
 from apps.common.viewsets import BusinessScopedViewSetMixin
 from apps.purchases.models import Purchase
 from apps.purchases.serializers import (
@@ -31,7 +31,7 @@ class PurchaseViewSet(
         'items',
         'payments',
     )
-    permission_classes = [IsBusinessMember]
+    permission_classes = [IsBusinessMember, CanManageFinances]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     search_fields = ['reference', 'notes', 'supplier__name']
     filterset_fields = ['status', 'currency', 'supplier']

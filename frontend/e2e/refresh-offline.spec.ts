@@ -5,7 +5,7 @@ test.use({ storageState: storageState('owner') })
 test('refresh offline journey reloads the queued operation from IndexedDB', async ({ context, page, e2e }) => {
   await ensureOfflineReady(page)
   await context.setOffline(true)
-  await recordOfflineSale(page, `${e2e.owner.product_name} (${e2e.owner.product_price})`, uniqueName('E2E refresh offline'))
+  await recordOfflineSale(page, e2e.owner.product_id!, uniqueName('E2E refresh offline'))
 
   await page.reload()
   await waitForHeading(page, 'Synchronisation status')

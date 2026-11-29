@@ -15,5 +15,12 @@ urlpatterns = [
         name='password-reset-confirm',
     ),
     path('verify-email/', views.VerifyEmailView.as_view(), name='verify-email'),
+    path(
+        'resend-verification/',
+        views.ResendVerificationView.as_view(),
+        name='resend-verification',
+    ),
     path('me/', views.MeView.as_view(), name='me'),
+    path('privacy/export/', views.PrivacyExportView.as_view(), name='privacy-export'),
+    path('privacy/anonymise/', views.PrivacyAnonymiseView.as_view(), name='privacy-anonymise'),
 ]

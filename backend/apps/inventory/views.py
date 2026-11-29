@@ -6,11 +6,13 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status, viewsets
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from apps.businesses.models import BusinessMembership
-from apps.common.permissions import IsBusinessMember, requested_business_id
-from apps.common.viewsets import BusinessScopedViewSetMixin
+from apps.common.permissions import CanManageInventory, IsBusinessMember, requested_business_id
+from apps.common.viewsets import (
+    BusinessScopedViewSetMixin,
+    SubscriptionEntitlementAPIView,
+)
 from apps.inventory.models import InventoryAdjustment, InventoryMovement
 from apps.inventory.serializers import (
     InventoryAdjustmentSerializer,
@@ -64,7 +66,7 @@ class InventoryMovementViewSet(BusinessScopedViewSetMixin, viewsets.ReadOnlyMode
 class InventoryAdjustmentViewSet(BusinessScopedViewSetMixin, viewsets.ModelViewSet):
     queryset = InventoryAdjustment.objects.select_related('business', 'product', 'performed_by')
     serializer_class = InventoryAdjustmentSerializer
-    permission_classes = [IsBusinessMember]
+    permission_classes = [IsBusinessMember, CanManageInventory]
 
     def get_queryset(self):
         return super().get_queryset().filter(business__is_active=True).select_related(
@@ -96,8 +98,8 @@ class InventoryAdjustmentViewSet(BusinessScopedViewSetMixin, viewsets.ModelViewS
         serializer.save(business=serializer.instance.business)
 
 
-class OpeningStockView(APIView):
-    permission_classes = [IsBusinessMember]
+class OpeningStockView(SubscriptionEntitlementAPIView):
+    permission_classes = [IsBusinessMember, CanManageInventory]
 
     def post(self, request, *args, **kwargs):
         serializer = OpeningStockSerializer(
@@ -124,7 +126,7 @@ class OpeningStockView(APIView):
         )
 
 
-class StockBalanceView(APIView):
+class StockBalanceView(SubscriptionEntitlementAPIView):
     permission_classes = [IsBusinessMember]
 
     def get(self, request, *args, **kwargs):
@@ -145,7 +147,7 @@ class StockBalanceView(APIView):
         )
 
 
-class LowStockView(APIView):
+class LowStockView(SubscriptionEntitlementAPIView):
     permission_classes = [IsBusinessMember]
 
     def get(self, request, *args, **kwargs):
@@ -166,7 +168,7 @@ class LowStockView(APIView):
         return Response(serializer.data)
 
 
-class InventoryReconciliationView(APIView):
+class InventoryReconciliationView(SubscriptionEntitlementAPIView):
     permission_classes = [IsBusinessMember]
 
     def get(self, request, *args, **kwargs):

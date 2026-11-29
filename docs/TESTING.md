@@ -2,7 +2,9 @@
 
 Final Phase 8 consolidated results: `docs/FINAL_TEST_RESULTS.md`.
 
-P0 closure verification at `73819fa`: frontend `40` Vitest tests, backend `88` pytest tests at `90%` coverage, Playwright `100` passed / `2` skipped, and CI run `46273766733` green across all four jobs.
+Current state — Phase 8 closure (2026-11-29) — implementation and final local verification; CI status is tracked by GitHub Actions for the closure commit: frontend lint, typecheck, `9` test files / `59` tests, build (non-fatal zod Rollup comment warnings and Vite chunk >500 kB warning) and `check:bundle` (3 files, Raw `625.8 KiB`, Gzip `185.0 KiB` vs `260 KiB` limit) passed; backend `python manage.py check` reported no issues, `python manage.py makemigrations --check --dry-run` reported no changes, and `pytest --cov=apps --cov-report=term-missing` passed `131` tests at `91%` coverage; E2E with `E2E_PYTHON=python` and `DJANGO_DEV_PORT=8001` passed `124` tests / `8` skipped (10.0m). Output: `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS`.
+
+Historical P0 closure verification at `73819fa`: frontend `40` Vitest tests, backend `88` pytest tests at `90%` coverage, Playwright `100` passed / `2` skipped, and CI run `46273766733` green across all four jobs. Runs `46266692336`, `46268432060`, `46273766733` and `46275437264` are valid only for their commits; CI status for the closure commit is tracked by GitHub Actions.
 
 Phase 5 offline-first baseline:
 
@@ -124,6 +126,47 @@ python -m pytest --cov=apps
 - CI adds a `production` job that validates `docker-compose.production.yml` and builds both production images.
 - No production deployment is claimed; HTTPS, auth, database connectivity, health, PWA install, offline sync and backup checks must be repeated on the actual VPS.
 
+## Phase 8 closure verification — 2026-11-29
+
+Final local verification for Phase 8 closure; CI status is tracked by GitHub Actions for the closure commit.
+
+### Commands
+
+From `frontend`:
+
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run check:bundle
+$env:E2E_PYTHON = 'python'
+$env:DJANGO_DEV_PORT = '8001'
+npm run test:e2e
+```
+
+From `backend`:
+
+```powershell
+python manage.py check
+python manage.py makemigrations --check --dry-run
+pytest --cov=apps --cov-report=term-missing
+```
+
+### Results
+
+- Frontend lint and typecheck passed.
+- Vitest: `9` test files / `59` tests passed, including two `SYNC-02` regression tests for startup recovery/retry and the retry limit.
+- Build passed with non-fatal zod Rollup comment warnings and a Vite chunk >500 kB warning.
+- `check:bundle` passed: `3` files, Raw `625.8 KiB`, Gzip `185.0 KiB` vs `260 KiB` limit.
+- Backend check: no issues; migration check: no changes.
+- Backend: `131` passed, `91%` coverage.
+- Playwright E2E: `124` passed, `8` skipped (10.0m); output at `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS`.
+- E2E fixes after the previous failed run: legal pages render a `<main>` landmark, fixing `/terms` and `/privacy` axe timeouts; sale specs select products by option value after the label-format change, fixing sale/credit/offline/sync journey timeouts.
+- `git diff --check` was previously clean apart from LF→CRLF warnings; not re-run for docs.
+
+Not executed: real VPS deployment/HTTPS/auth/PWA/offline checks, real backup restore drill and RPO/RTO approval, physical-device checks, manual accessibility audit, Lighthouse/production-like profiling and real billing integration. These are accepted risks for repository closure, not verified evidence.
+
 Local sample data can be tested with:
 
 ```powershell
@@ -131,5 +174,8 @@ Local sample data can be tested with:
 Push-Location backend
 & '..\.venv\Scripts\python.exe' manage.py seed_sample_data --force
 & '..\.venv\Scripts\python.exe' manage.py seed_sample_data --force --clear
+& '..\.venv\Scripts\python.exe' manage.py seed_performance_data --force
 Pop-Location
 ```
+
+`seed_performance_data` is local-only (blocked when `IS_PRODUCTION`) and defaults to 2000 products, 500 customers, 1000 sales and 300 expenses. Generating it does not constitute a completed large-dataset profiling run.

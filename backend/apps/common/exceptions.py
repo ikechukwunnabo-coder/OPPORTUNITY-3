@@ -1,15 +1,42 @@
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
+
+from apps.common.services import sanitize_changes
+
+
+class SubscriptionInactive(APIException):
+    status_code = 403
+    default_detail = (
+        'Your subscription is inactive or has expired. Review your plan in Settings '
+        'to restore access to business features.'
+    )
+    default_code = 'subscription_inactive'
+    error_code = 'subscription_inactive'
 
 
 def api_exception_handler(exc, context):
     response = exception_handler(exc, context)
     if response is None:
-        return None
+        return Response(
+            {
+                'error': {
+                    'code': 'server_error',
+                    'message': 'An unexpected error occurred.',
+                    'details': {},
+                }
+            },
+            status=500,
+        )
 
     status_code = response.status_code
-    details = response.data
+    details = sanitize_changes(response.data)
+    if isinstance(details, dict):
+        details = {
+            key: value
+            for key, value in details.items()
+            if str(key).lower() not in ('traceback', 'exception')
+        }
     if isinstance(details, dict) and list(details.keys()) == ['detail']:
         message = str(details['detail'])
     elif status_code == 400:
@@ -23,7 +50,7 @@ def api_exception_handler(exc, context):
 
     response.data = {
         'error': {
-            'code': code_for_status(status_code),
+            'code': getattr(exc, 'error_code', None) or code_for_status(status_code),
             'message': message,
             'details': details,
         }

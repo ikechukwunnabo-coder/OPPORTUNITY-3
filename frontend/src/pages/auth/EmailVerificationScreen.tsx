@@ -1,10 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { useVerifyEmail } from '../../api/auth'
-import { FormErrorSummary, RhfInput } from '../../components/common'
+import { FormErrorSummary } from '../../components/common'
 import { Button, Card, StateBlock, useToast } from '../../components/ui'
+import { readFragmentToken } from '../../lib/queryParams'
 
 const schema = z.object({
   token: z.string().min(1, 'Verification token is required.'),
@@ -13,16 +15,15 @@ const schema = z.object({
 type Values = z.infer<typeof schema>
 
 export function EmailVerificationScreen() {
-  const [searchParams] = useSearchParams()
+  const [token] = useState(() => readFragmentToken())
   const toast = useToast()
   const verifyEmail = useVerifyEmail()
   const {
-    register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { token: searchParams.get('token') ?? '' },
+    defaultValues: { token },
   })
 
   const onSubmit = handleSubmit(async (values) => {
@@ -39,7 +40,7 @@ export function EmailVerificationScreen() {
       <div className="w-full max-w-xl">
         <div className="mb-5 text-center">
           <h1 className="text-2xl font-bold text-deep-navy">Verify your email</h1>
-          <p className="mt-2 text-sm text-ink">Enter the verification token from your email.</p>
+          <p className="mt-2 text-sm text-ink">Use the verification link from your email.</p>
         </div>
         <Card>
           {verifyEmail.isSuccess ? (
@@ -56,7 +57,6 @@ export function EmailVerificationScreen() {
           ) : (
             <form noValidate onSubmit={onSubmit} className="space-y-4">
               <FormErrorSummary error={verifyEmail.error} />
-              <RhfInput name="token" label="Verification token" register={register} errors={errors} required />
               <Button type="submit" loading={isSubmitting || verifyEmail.isPending} className="w-full">
                 Verify email
               </Button>

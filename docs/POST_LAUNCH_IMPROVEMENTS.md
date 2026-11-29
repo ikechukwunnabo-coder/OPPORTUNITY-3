@@ -3,12 +3,13 @@
 Date: 2026-11-29
 Original audit commit: `2086ab3`
 Updated evidence commit: `73819fa`
+Current state: Phase 8 closure (2026-11-29) — implementation and final local verification; CI status is tracked by GitHub Actions for the closure commit.
 
 Items marked **P0** are pre-launch blockers and are not optional post-launch polish. Items marked **P1/P2** are recommended after a controlled pilot or general availability.
 
 ## P0 — status after `73819fa`
 
-Closed and verified in CI run `46273766733`:
+Closed and verified in historical CI run `46273766733` (valid only for that commit):
 
 1. **SEC-01**: sale/payment related IDs are read-only or server-derived; cross-business PATCH tests pass.
 2. **FIN-01**: sale payment validation locks the sale row, a DB constraint prevents `paid_amount > total_amount`, and a race test passes.
@@ -16,37 +17,38 @@ Closed and verified in CI run `46273766733`:
 4. **SYNC-01**: offline ACKs use canonical UUID/server IDs and rejected ACKs surface as conflicts.
 5. **FIN-02**: the exact Prompt 12 business scenario is automated and asserts all expected ₦ values, stock, profit, duplicate prevention and audit behaviour.
 
-Still open before commercial release:
+Closed in Phase 8 closure and locally verified (frontend `9` files / `59` tests; backend `131` tests / `91%`; E2E `124` passed / `8` skipped):
 
-1. **DEP-01**: execute and record a real production deployment with HTTPS, auth, database health, PWA and offline verification.
-2. **DEP-02**: perform a staging restore and rollback drill, agree RPO/RTO, add offsite backup copies and verify encryption.
-3. **UX-01 / UX-02**: verify PWA installation and offline behaviour on real Android Chrome and iPhone Safari.
-4. **OPS-01**: add health alerts, log aggregation and retention.
-5. **SUB-01**: seed subscription plans via migration, enforce entitlements/expiry and implement billing or explicitly declare a free/pilot tier.
-6. **LEGAL-01**: publish privacy policy and terms, capture consent, and implement data export/deletion workflows.
+1. **SEC-02–SEC-13**: role enforcement, password validation, verification email sending, offline cache clearing, Redis/shared cache and throttles/lockout, CSP, hashed reset tokens with fragment delivery, CSV formula neutralisation, malformed business-ID validation, admin/docs exposure controls, CI scan artifacts, recursive log sanitisation and trusted-proxy IP handling.
+2. **INV-02 / offline UX**: stock snapshot version/freshness metadata, local shadow stock, oversell guard, stale-sale conflicts and conflict UI; PWA manifest, sw v2, offline page and icons; touch targets/focus states, dashboard shortcuts, offline expense queue and expenses in reports.
+3. **SUB-01 / SUB-02**: seeded plans, finite trial expiry, subscription status endpoint, server-side entitlement enforcement and minimal plan UI. Billing/payment-provider integration is NOT implemented and remains an accepted scope limitation.
+4. **LEGAL-01**: Terms/Privacy pages, registration consent timestamps, privacy export/anonymise endpoints and settings UI.
+5. **OPS / DEP / UX-04**: Compose log rotation, alert and smoke scripts, backup checksum/integrity verification, restore preflight/dry-run, large-data seed command, expanded perf spec and bundle-size gate (`625.8 KiB` Raw / `185.0 KiB` Gzip vs `260 KiB` limit).
+6. **SYNC-02**: `MAX_SYNC_ATTEMPTS = 5`, startup recovery resets stale `syncing` operations to `pending` with a recovery message, operations at the retry limit are marked `failed` with an explicit message, `queueRetry()` resets `attempts` to `0`, and two regression tests cover recovery/retry and the retry limit.
+
+Still open before a full production launch (external/manual, NOT executed; accepted risks for repository closure):
+
+1. **DEP-01**: real production deployment with HTTPS, auth, database health, PWA and offline verification.
+2. **DEP-02**: real backup integrity check, staging restore and rollback drill, RPO/RTO approval, offsite copies and encryption verification.
+3. **UX-01 / UX-02**: PWA installation and offline behaviour on physical Android Chrome and iPhone Safari.
+4. **OPS-01**: real health alerts, log aggregation and retention execution (harnesses only).
+5. Manual keyboard/screen-reader/zoom accessibility audit and Lighthouse/production-like profiling.
+6. Real billing/payment-provider integration or formal acceptance of its absence.
 7. Re-run the independent readiness audit before changing the launch decision.
 
 ## P1 — after controlled pilot, before general availability
 
-1. Enforce roles (`viewer`, `staff`, `admin`) on all financial mutations and exports.
-2. Call Django password validators in registration and password reset; make email verification functional or remove the claim.
-3. Clear IndexedDB on logout/token expiry and invalidate server tokens reliably.
-4. Replace LocMemCache throttles with shared Redis and add per-account lockout.
-5. Add CSP and migrate access tokens to httpOnly, Secure, SameSite cookies.
-6. Escape CSV formula-leading values and normalize business-ID parsing.
-7. Restrict Django admin and API docs in production; add auth-failure audit events.
-8. Include expenses in audit/recent activity and add local offline stock decrement with conflict handling.
-9. Reset stale `syncing` operations on startup with bounded retries.
-10. Add Lighthouse/Core Web Vitals, large-dataset and production-like performance profiling; add a bundle-size budget.
+1. Migrate access tokens from `localStorage` to httpOnly, Secure, SameSite cookies where practical.
+2. Expand axe coverage to remaining auth/onboarding/detail/edit/customer-profile routes and complete the manual keyboard/screen-reader/zoom audit.
+3. Measure Lighthouse/Core Web Vitals on emulated and real devices, using the large-data seed for list/report and sync throughput.
+4. Confirm CI scan artifact and bundle-gate status for the closure commit.
+5. Verify Django admin/API docs flag controls and Redis throttle/lockout behaviour in the deployed environment.
 
 ## P2 — ongoing hardening
 
-1. Hash password-reset tokens at rest and remove tokens from URL query strings.
-2. Add dedicated maskable PWA icon assets and automated service-worker cache-version tests.
-3. Expand axe coverage to auth, onboarding, detail/edit and customer-profile routes; complete manual keyboard/screen-reader/zoom audit.
-4. Add visual regression checks for mobile/desktop breakpoints.
-5. Redact nested request data recursively and avoid logging full bodies.
-6. Document retention/legal basis and implement data subject request workflows.
-7. Add a formal incident runbook with escalation contacts and post-incident review template.
-8. Review dependency/static scan outputs after every release and track remediation SLA.
-9. Add feature flags and canary deployment for financial changes.
+1. Verify maskable PWA icon rendering and add automated service-worker cache-version tests.
+2. Add visual regression checks for mobile/desktop breakpoints.
+3. Obtain legal sign-off for retention/legal-basis text accompanying the implemented privacy workflows.
+4. Add a formal incident runbook with escalation contacts and post-incident review template.
+5. Review dependency/static scan outputs after every release and track remediation SLA.
+6. Add feature flags and canary deployment for financial changes.

@@ -7,9 +7,7 @@ test('payment methods journey records split payments on one sale', async ({ page
   await page.goto('/app/sales/new')
   await waitForHeading(page, 'New sale')
 
-  await page.getByLabel('Product 1').selectOption({
-    label: `${e2e.owner.product_name} (${e2e.owner.product_price})`,
-  })
+  await page.getByLabel('Product 1').selectOption(e2e.owner.product_id!)
   await page.getByLabel('Quantity').fill('2')
   await page.getByLabel('Unit price').fill('3000')
   await page.getByLabel('Payment 1 amount').fill('1000')

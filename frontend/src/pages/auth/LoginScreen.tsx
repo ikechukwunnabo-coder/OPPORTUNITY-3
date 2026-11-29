@@ -72,6 +72,17 @@ export function LoginScreen() {
             <Button type="submit" loading={isSubmitting || login.isPending} className="w-full">
               Sign in
             </Button>
+            <p className="text-center text-xs text-ink">
+              Read our{' '}
+              <Link to="/terms" className="font-semibold text-navy underline">
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" className="font-semibold text-navy underline">
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </form>
         </Card>
       </div>

@@ -1,10 +1,13 @@
 import { APIError, apiPost } from '../lib/apiClient'
 import {
+  MAX_SYNC_ATTEMPTS,
+  findStaleStockConflict,
   getSyncMetadata,
   listOperations,
   markOperationProblem,
   markOperationSyncing,
   markOperationSynced,
+  recoverStaleSyncingOperations,
   setSyncMetadata,
 } from './store'
 import type { OfflineOperation, SyncSummary } from './types'
@@ -84,6 +87,16 @@ async function runSync(): Promise<SyncSummary> {
       summary.skipped += 1
       continue
     }
+    if (operation.attempts >= MAX_SYNC_ATTEMPTS) {
+      await markOperationProblem(
+        operation.seq,
+        'failed',
+        `Synchronisation was retried ${operation.attempts} times. Review and retry.`,
+        null,
+      )
+      summary.failed += 1
+      continue
+    }
 
     const current = await markOperationSyncing(operation.seq)
     if (!current || current.seq === undefined) {
@@ -94,6 +107,14 @@ async function runSync(): Promise<SyncSummary> {
     summary.processed += 1
 
     try {
+      if (current.entityType === 'sale' && current.stockSnapshot?.products.length) {
+        const conflict = await findStaleStockConflict(current.businessId, current.stockSnapshot)
+        if (conflict) {
+          await markOperationProblem(seq, 'conflict', conflict, null)
+          summary.conflicts += 1
+          continue
+        }
+      }
       const response = await sendOperation(current)
       const entityId = canonicalEntityId(response.id, current.entityId)
       const ack = {
@@ -145,13 +166,16 @@ export function startSyncEngine(): () => void {
   const run = () => {
     void syncPendingOperations().catch(() => undefined)
   }
+  const recoverAndRun = () => {
+    void recoverStaleSyncingOperations().catch(() => 0).then(run)
+  }
   const onVisibilityChange = () => {
     if (document.visibilityState === 'visible') run()
   }
   window.addEventListener('online', run)
   window.addEventListener('focus', run)
   document.addEventListener('visibilitychange', onVisibilityChange)
-  run()
+  recoverAndRun()
   return () => {
     window.removeEventListener('online', run)
     window.removeEventListener('focus', run)

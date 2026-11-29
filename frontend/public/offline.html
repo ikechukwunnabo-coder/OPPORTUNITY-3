@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#142B4A" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/smartbiz-icon.svg" />
+    <title>SMARTBIZ is offline</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f8f5ee; color: #0b1f36; font-family: system-ui, sans-serif; padding: 1.5rem; }
+      main { max-width: 28rem; }
+      h1 { font-size: 1.5rem; }
+      p { line-height: 1.5; }
+      button { min-height: 44px; padding: 0.75rem 1rem; border: 0; border-radius: 0.5rem; background: #142b4a; color: white; font-weight: 600; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You are offline</h1>
+      <p>Open SMARTBIZ once while online so its offline copy can finish installing. Any sales you already queued are safe on this device and will sync when you reconnect.</p>
+      <button id="retry" type="button">Try again</button>
+    </main>
+    <script>
+      document.getElementById('retry').addEventListener('click', function () {
+        window.location.reload()
+      })
+    </script>
+  </body>
+</html>

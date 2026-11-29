@@ -3,16 +3,34 @@
 Audit date: 2026-11-29
 Original audited commit: `2086ab3`
 Updated evidence commit: `73819fa` (`develop`, pushed to `origin/develop`)
-Original CI evidence: GitHub Actions run `46266692336` completed successfully.
-P0 closure CI evidence: GitHub Actions run `46273766733` completed successfully (`backend`, `frontend`, `production`, `e2e`).
+Current state: Phase 8 closure (2026-11-29) — implementation and final local verification; CI status is tracked by GitHub Actions for the closure commit.
+Historical CI evidence: runs `46266692336`, `46268432060`, `46273766733` and `46275437264` completed successfully for the commits that produced them. CI status for the closure commit is tracked by GitHub Actions.
 
 ## Final decision
 
-**3. Not ready for release.**
+**Conditional: application-code Phase 8 gaps are closed and locally verified; full production launch remains gated on externally executed deployment/restore/device evidence unless formally accepted.**
 
-SMARTBIZ has strong automated regression coverage, a validated production configuration, and the approved P0 application fixes are closed and retested in `73819fa`. Critical deployment/restore gates and several High non-application gates remain open. The application must not be marketed as production-ready, must not accept unrestricted customer data, and must not be used for commercial billing until the remaining blockers below are closed or explicitly accepted in writing by the business owner.
+SMARTBIZ has strong automated regression coverage and a validated production configuration. The approved P0 fixes are closed and retested in `73819fa`, and the repository-fixable Phase 8 work (including `SYNC-02` startup recovery and bounded retries) is implemented and locally verified. Critical deployment/restore gates and several external/manual gates remain unexecuted. The application must not be marketed as production-ready, must not accept unrestricted customer data, and must not be used for commercial billing until those gates are closed or explicitly accepted in writing by the business owner.
 
-This is not a claim that the application is insecure by design; it is a statement that required launch evidence and several controls are absent or unverified.
+This is not a claim that the application is insecure by design; it is a statement that required launch evidence is absent or unverified. CI status is tracked by GitHub Actions for the closure commit; historical CI evidence remains scoped to its commits.
+
+## Current state — Phase 8 closure (2026-11-29)
+
+Final local verification for Phase 8 closure:
+
+| Area | Command / source | Result |
+|---|---|---|
+| Frontend | From `frontend`: `npm run lint`, `npm run typecheck` | Passed |
+| Frontend tests | From `frontend`: `npm test` | `9` test files / `59` tests passed |
+| Frontend build | From `frontend`: `npm run build` | Passed; non-fatal zod Rollup comment warnings and Vite chunk >500 kB warning |
+| Bundle gate | From `frontend`: `npm run check:bundle` | Passed: `3` files, Raw `625.8 KiB`, Gzip `185.0 KiB` vs `260 KiB` limit |
+| Backend checks | From `backend`: `python manage.py check`; `python manage.py makemigrations --check --dry-run` | No issues; no changes |
+| Backend tests | From `backend`: `pytest --cov=apps --cov-report=term-missing` | `131` passed, `91%` coverage |
+| E2E | From `frontend` with `E2E_PYTHON=python`, `DJANGO_DEV_PORT=8001`: `npm run test:e2e` | `124` passed, `8` skipped (10.0m) |
+
+E2E output: `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS`. Fixes after the previous failed run: legal pages now render a `<main>` landmark, ending `/terms` and `/privacy` axe timeouts; sale E2E specs select products by option value after the label-format change, ending sale/credit/offline/sync journey timeouts. `git diff --check` was previously clean apart from LF→CRLF warnings; it was not re-run for docs.
+
+Repository-fixable work closed locally: `SEC-02`–`SEC-13` (role enforcement, password validation, verification email, offline cache clearing, Redis/shared cache and throttles/lockout, CSP, hashed reset tokens with fragment delivery, CSV formula neutralisation, business-ID validation, admin/docs exposure controls, CI scan artifacts, log sanitisation/trusted proxy); `SYNC-02` (startup recovery for stale `syncing` operations, `MAX_SYNC_ATTEMPTS = 5`, explicit failure messages, `queueRetry()` attempt reset and two regression tests); `INV-02` (stock snapshot version/freshness, local shadow stock, oversell guard, stale-sale conflicts and conflict UI, PWA manifest/sw v2/offline page/icons, touch targets/focus states, dashboard shortcuts, offline expense queue, expenses in reports); `SUB-01`/`SUB-02` (seeded plans, finite trial expiry, status endpoint, server-side entitlement enforcement, minimal plan UI — billing/payment provider remains an accepted scope limitation); `LEGAL-01` (Terms/Privacy, consent timestamps, privacy export/anonymise, settings UI); `OPS`/`DEP`/`UX-04` (Compose log rotation, alert/smoke scripts, backup checksum/integrity verification, restore preflight/dry-run, large-data seed command, perf spec and bundle-size gate).
 
 ## Severity definitions
 
@@ -21,48 +39,50 @@ This is not a claim that the application is insecure by design; it is a statemen
 - **Medium**: significant gap; must be scheduled before general availability.
 - **Low**: hardening or polish item; track and fix in normal maintenance.
 
-## Verified evidence
+## Historical verified evidence (commits at or before `73819fa`)
+
+These results are valid only for the commits that produced them; they are not evidence for the Phase 8 closure code. Current local results are in the section above.
 
 | Area | Evidence | Status |
 |---|---|---|
-| CI | Run `46273766733`: `backend`, `frontend`, `production` and `e2e` jobs all passed after P0 closure; original audit run `46266692336` also passed. | Verified |
-| Backend tests | `python -m pytest --cov=apps`: `88` passed, `90%` coverage; includes P0 regression tests and Prompt 12 journey. | Verified |
-| Frontend tests | Vitest `5` files, `40` tests passing; coverage `56.7%` statements, `52.13%` branches, `49.3%` functions, `59.33%` lines. | Verified |
-| E2E | Local and CI Playwright runs: `100` passed, `2` skipped. | Verified |
-| Production config | `docker compose --env-file .env.production.example -f docker-compose.production.yml config --quiet` passed; both production images built in CI run `46273766733`. | Verified |
+| CI | Run `46273766733`: `backend`, `frontend`, `production` and `e2e` jobs all passed after P0 closure; original audit run `46266692336` also passed. Runs `46268432060` and `46275437264` are likewise commit-scoped. | Verified for those commits |
+| Backend tests | `python -m pytest --cov=apps`: `88` passed, `90%` coverage; included P0 regression tests and Prompt 12 journey. Superseded locally by `131` passed / `91%`. | Historical |
+| Frontend tests | Vitest `5` files, `40` tests passing; coverage `56.7%` statements, `52.13%` branches, `49.3%` functions, `59.33%` lines. Superseded locally by `9` files / `59` tests. | Historical |
+| E2E | Local and CI Playwright runs: `100` passed, `2` skipped. Superseded locally by `124` passed / `8` skipped. | Historical |
+| Production config | `docker compose --env-file .env.production.example -f docker-compose.production.yml config --quiet` passed; both production images built in CI run `46273766733`. | Verified for that commit |
 | Health check | `/health/` verifies database connectivity and is tested in `backend/config/test_health.py`. | Verified |
-| Security scans | CI steps for `npm audit`, `pip-audit` and `bandit` passed in runs `46266692336` and `46273766733`. | Verified |
-| Logging | JSON console logging configured in `backend/config/settings.py:201-243` and `backend/config/log_formatters.py:6-16`. | Verified |
-| TLS topology | Nginx TLS/security headers at `infrastructure/nginx/production.conf.template:12-27`; DB/backend have no published ports in `docker-compose.production.yml`. | Verified configuration only |
+| Security scans | CI steps for `npm audit`, `pip-audit` and `bandit` passed in runs `46266692336` and `46273766733`; artifact uploads and `check:bundle` are configured. CI status for the closure commit is tracked by GitHub Actions. | Verified for those runs only |
+| Logging | JSON console logging configured in `backend/config/settings.py` and `backend/config/log_formatters.py`; recursive redaction, auth-failure events, trusted-proxy IP handling and Compose log rotation are implemented. | Verified locally |
+| TLS topology | Nginx TLS/security headers including CSP at `infrastructure/nginx/production.conf.template`; DB/backend have no published ports in `docker-compose.production.yml`. | Verified configuration only |
 
 ## Gate assessment
 
 | Gate | Status | Evidence / reason |
 |---|---|---|
-| Functional completeness | Medium risk | Core journeys pass E2E and the exact Prompt 12 scenario is automated in `backend/apps/reports/test_prompt12_scenario.py`; expenses are still missing from recent activity/audit history (`SYNC-03`). |
-| Database integrity | Low risk | Product opening stock now creates `InventoryMovement` records through `apply_movement()` in `backend/apps/products/serializers.py`. |
-| Financial accuracy | Medium risk | Prompt 12 figures are executed in one automated journey; sale payment validation locks the sale row and a DB constraint prevents `paid_amount > total_amount`. |
-| Inventory accuracy | Medium risk | Starting-stock ledger bypass is closed; offline stock is still not decremented locally (`INV-02`). |
-| Offline reliability | Medium risk | Canonical UUID ACKs and rejected-ACK handling are fixed and tested; stale `syncing` operations still lack startup recovery (`SYNC-02`). |
-| Synchronisation reliability | Medium risk | ACK records and idempotency are covered by unit/E2E tests; exact reconnect-with-offline-sale real-device evidence remains outstanding. |
-| Authentication | Medium risk | Token expiry/reset/revocation are implemented; email verification is inoperative and password policy is not enforced by API. |
-| Authorisation | Medium risk | SEC-01 writable-FK gap is closed and retested; role enforcement remains open (`SEC-02`). |
-| Business isolation | Medium risk | Sale/payment FK reassignment is blocked server-side; remaining authorisation gaps are tracked as Medium findings. |
-| Application security | High risk | CSP absent, token in `localStorage`, throttle cache is per-process, residual reset-token risk. |
-| Mobile responsiveness | Medium risk | Responsive components and Pixel 7/iPhone 13 emulation exist; real devices are untested. |
-| PWA installation | High risk | Manifest/service worker wired and SW control tested, but installability/install prompt/home-screen launch are untested. |
-| Accessibility | Medium risk | Axe passes on 15 routes × 3 emulated projects; manual keyboard/screen-reader/zoom audit and auth/onboarding routes are not covered. |
-| Performance | Medium risk | Local dashboard budget check passes; no Lighthouse, throttling, LCP/INP/CLS, large-dataset or production profiling. |
-| Backup and recovery | Critical | Scripts exist, but no backup integrity or restore drill has been executed. |
-| Deployment configuration | Critical | Compose/CI validation passed, but actual VPS deployment, real secrets, TLS, firewall and HTTPS verification are unexecuted. |
-| Monitoring and logging | High risk | Health plus JSON logs exist; no alerting, aggregation or retention service is configured or verified. |
-| Documentation | Medium risk | The audit package closed the missing-deliverable gap; this update records P0 closure evidence. |
-| Subscription readiness | High risk | Models and plan listing exist; no data migration seeds plans, no entitlement/expiry enforcement, no billing or frontend plan UI. |
-| Legal and privacy readiness | High risk | No published privacy policy, terms, consent capture, deletion/export workflow or retention/legal-basis documentation. |
+| Functional completeness | Low risk (local) | Core journeys and the exact Prompt 12 scenario are automated; expenses now appear in recent activity/reports (`SYNC-03` closed); local E2E is `124` passed / `8` skipped. |
+| Database integrity | Low risk | Product opening stock creates `InventoryMovement` records through `apply_movement()`. |
+| Financial accuracy | Low risk (local) | Prompt 12 figures are automated; sale payment validation locks the sale row and a DB constraint prevents `paid_amount > total_amount`. |
+| Inventory accuracy | Low risk (local) | Starting-stock ledger bypass closed; snapshot version/freshness metadata, local shadow stock and oversell guard implemented (`INV-02`). Real-device evidence external. |
+| Offline reliability | Medium risk | Canonical UUID ACKs, rejected-ACK conflicts, stale-sale conflict UI and `SYNC-02` startup recovery with bounded retries are implemented and locally verified. Real-device reconnect evidence external. |
+| Synchronisation reliability | Medium risk (local) | ACK records and idempotency are covered by unit/E2E tests; exact reconnect-with-offline-sale real-device evidence remains outstanding. |
+| Authentication | Low risk (local) | Token expiry/reset/revocation, enforced password validators, verification email delivery/resend and hashed reset tokens are implemented; real SMTP delivery on VPS is external. |
+| Authorisation | Low risk (local) | SEC-01 writable-FK gap closed and retested; role-scoped permissions are enforced (`SEC-02`). |
+| Business isolation | Low risk | Sale/payment FK reassignment blocked server-side; business-ID validation and role enforcement implemented. |
+| Application security | Low risk (local) | CSP, Redis shared cache/throttles with lockout, hashed tokens, CSV neutralisation, admin/docs gating and log sanitisation are implemented. Tokens remain in `localStorage`; runtime VPS behaviour is external. |
+| Mobile responsiveness | Medium risk | Touch targets and focus states improved and Pixel 7/iPhone 13 emulation passed; real devices are untested. |
+| PWA installation | High risk (external) | Manifest, sw v2, offline page and icons are in place; real installability/home-screen launch untested. |
+| Accessibility | Medium risk | Axe passes on 17 routes including `/terms` and `/privacy`; manual keyboard/screen-reader/zoom audit remains external. |
+| Performance | Medium risk | Expanded perf spec and bundle-size gate pass locally (`625.8 KiB` Raw / `185.0 KiB` Gzip vs `260 KiB`); no Lighthouse, throttling, LCP/INP/CLS or production profiling. |
+| Backup and recovery | Critical (external) | Checksum/integrity verification and restore preflight/dry-run harnesses exist; no real backup integrity check, restore drill or RPO/RTO approval. |
+| Deployment configuration | Critical (external) | Compose/CI validation passed historically; actual VPS deployment, real secrets, TLS, firewall and HTTPS verification are unexecuted. |
+| Monitoring and logging | Medium risk | Compose log rotation plus alert/smoke scripts exist with dry runs; no real alerting, aggregation or retention service is verified. |
+| Documentation | Low risk | This package reconciles docs with Phase 8 closure and separates local evidence from external gates. |
+| Subscription readiness | Medium risk | Seeded plans, finite trial expiry, status endpoint, server-side entitlement enforcement and minimal plan UI are implemented locally. Billing/payment-provider integration is an accepted scope limitation, not verified. |
+| Legal and privacy readiness | Medium risk | Terms/Privacy pages, consent timestamps, export/anonymise endpoints and settings UI are implemented; publication and legal sign-off on the target environment are external. |
 
 ## Prompt 12 business scenario
 
-The exact scenario is automated in `backend/apps/reports/test_prompt12_scenario.py` and green in CI run `46273766733`. The test creates opening stock of 20 units at ₦8,000, sells 5 units at ₦12,000, records a ₦40,000 bank payment and ₦20,000 customer debt, adds a ₦5,000 transport expense, and verifies duplicate prevention, sync idempotency and audit history.
+The exact scenario is automated in `backend/apps/reports/test_prompt12_scenario.py`; it was green in historical CI run `46273766733` and in the final local backend run (`131` passed). The test creates opening stock of 20 units at ₦8,000, sells 5 units at ₦12,000, records a ₦40,000 bank payment and ₦20,000 customer debt, adds a ₦5,000 transport expense, and verifies duplicate prevention, sync idempotency and audit history.
 
 | Expected result | Status | Evidence |
 |---|---|---|
@@ -73,15 +93,16 @@ The exact scenario is automated in `backend/apps/reports/test_prompt12_scenario.
 | Duplicate sale prevention and sync idempotency | Automated and passed | `backend/apps/reports/test_prompt12_scenario.py` |
 | Audit history contains sale/payment events | Automated and passed | `backend/apps/reports/test_prompt12_scenario.py` |
 
-Result: the full Prompt 12 journey is now an executed automated backend test result. Expenses are still omitted from the dashboard recent-activity feed (`SYNC-03`), but that does not change the asserted financial figures.
+Result: the full Prompt 12 journey is an executed automated backend test result. `SYNC-03` is closed: expense events now appear in recent activity/reports, which does not change the asserted financial figures.
 
 ## Critical and High blockers
 
-1. **DEP-01 / DEP-02**: actual production deployment and restore drill are unverified; see `docs/BACKUP_RECOVERY_VERIFICATION.md` and `docs/DEPLOYMENT_CHECKLIST.md`.
-2. **UX-01 / UX-02**: PWA install and real-device offline behaviour remain unverified.
-3. **OPS-01**: health alerts, log aggregation and retention are not configured or verified.
-4. **SUB-01 / LEGAL-01**: subscription enforcement and legal/privacy workflows remain incomplete.
+1. **DEP-01 / DEP-02 (external, Critical)**: actual production deployment and restore drill remain unverified; repository harnesses exist but no real evidence does; see `docs/BACKUP_RECOVERY_VERIFICATION.md` and `docs/DEPLOYMENT_CHECKLIST.md`.
+2. **UX-01 / UX-02 (external, High)**: PWA install and physical-device offline behaviour remain unverified; repository assets and emulated E2E are complete.
+3. **OPS-01 (partial/Harness only, High)**: health alert/smoke scripts and Compose log rotation exist; real alerting, aggregation and retention execution is unverified.
+4. **SUB-01 / LEGAL-01 (repository closed, external publication/billing)**: entitlement enforcement and legal/privacy workflows are implemented locally; billing/payment-provider integration is an accepted scope limitation and target publication remains external.
 5. **Closed P0 application blockers**: `SEC-01`, `INV-01`, `FIN-01`, `SYNC-01` and `FIN-02` were fixed and retested in `73819fa`; see `docs/OUTSTANDING_DEFECTS.md` and `docs/FINAL_TEST_RESULTS.md`.
+6. **No remaining application-code items**: `SYNC-02` stale `syncing` startup recovery, bounded retries and explicit failure messages are implemented and locally verified.
 
 ## Supporting documents
 
@@ -96,11 +117,13 @@ Result: the full Prompt 12 journey is now an executed automated backend test res
 
 ## Reconsideration criteria
 
-P0 application closure is complete: `SEC-01`, `INV-01`, `FIN-01`, `SYNC-01` and `FIN-02` are fixed and green in `73819fa`. The decision may be revisited only after:
+P0 application closure is complete in `73819fa`, and the Phase 8 application-code gaps (including `SYNC-02`) are closed and locally verified. CI status for the closure commit is tracked by GitHub Actions; historical CI evidence remains scoped to its commits. The conditional decision may be revisited as a full production launch decision only after:
 
-- a production-like restore drill passes and RPO/RTO are agreed;
-- a real deployment passes HTTPS, auth, health, PWA, offline sync and backup checks;
-- real-device PWA/offline checks and a manual accessibility pass are completed;
-- privacy policy, terms, consent and data deletion/export workflows are published;
-- subscription plans, entitlement enforcement and billing are verified, or the product is explicitly positioned as free/pilot-only;
-- remaining High operational/monitoring gaps are closed or formally accepted.
+- a production-like restore drill passes and RPO/RTO are agreed (currently NOT executed);
+- a real deployment passes HTTPS, auth, health, PWA, offline sync and backup checks (currently NOT executed);
+- real-device PWA/offline checks, a manual accessibility pass and Lighthouse/production-like profiling are completed (currently NOT executed);
+- the implemented privacy policy, terms, consent and data deletion/export workflows are published on the target environment (publication NOT executed);
+- billing/payment-provider integration is verified, or its absence is formally accepted as a scope limitation;
+- operational alerting/aggregation/retention is executed and verified, or formally accepted.
+
+Until then, these external/manual gates are accepted risks for repository closure, not verified evidence.

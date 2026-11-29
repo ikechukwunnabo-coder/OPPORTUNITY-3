@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PropsWithChildren } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { APIError, apiGet, apiPost, clearSession, getToken, setToken, USER_STORAGE_KEY } from '../lib/apiClient'
 import type { User } from '../types/api'
+import { clearOfflineData } from '../offline/store'
 import { AuthContext } from './authContext'
 
 function storedUser(): User | null {
@@ -21,8 +22,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [token, setAuthToken] = useState<string | null>(() => getToken())
   const [user, setAuthUser] = useState<User | null>(() => storedUser())
   const [isHydrating, setIsHydrating] = useState(() => Boolean(getToken()))
+  const previousUserId = useRef(user?.id)
 
   const setSession = useCallback((nextToken: string, nextUser: User) => {
+    if (previousUserId.current && previousUserId.current !== nextUser.id) void clearOfflineData()
+    previousUserId.current = nextUser.id
     setToken(nextToken)
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser))
     setAuthToken(nextToken)
@@ -53,7 +57,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setIsHydrating(false)
         return cachedUser
       }
-      clearSession()
+      void clearSession()
       setAuthToken(null)
       setAuthUser(null)
       setIsHydrating(false)
@@ -72,7 +76,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
     },
     onSettled: () => {
-      clearSession()
+      void clearSession()
       setAuthToken(null)
       setAuthUser(null)
       setIsHydrating(false)

@@ -1,15 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { usePasswordResetConfirm } from '../../api/auth'
 import { FormErrorSummary, RhfInput } from '../../components/common'
 import { Button, Card, useToast } from '../../components/ui'
+import { readFragmentToken } from '../../lib/queryParams'
 
 const schema = z
   .object({
     token: z.string().min(1, 'Reset token is required.'),
-    newPassword: z.string().min(8, 'Password must be at least 8 characters.'),
+    newPassword: z.string().min(12, 'Password must be at least 12 characters.'),
     confirmPassword: z.string().min(1, 'Confirm your password.'),
   })
   .refine((values) => values.newPassword === values.confirmPassword, {
@@ -20,7 +22,7 @@ const schema = z
 type Values = z.infer<typeof schema>
 
 export function ResetPasswordScreen() {
-  const [searchParams] = useSearchParams()
+  const [token] = useState(() => readFragmentToken())
   const navigate = useNavigate()
   const toast = useToast()
   const resetPassword = usePasswordResetConfirm()
@@ -30,7 +32,7 @@ export function ResetPasswordScreen() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { token: searchParams.get('token') ?? '', newPassword: '', confirmPassword: '' },
+    defaultValues: { token, newPassword: '', confirmPassword: '' },
   })
 
   const onSubmit = handleSubmit(async (values) => {
@@ -53,7 +55,6 @@ export function ResetPasswordScreen() {
         <Card>
           <form noValidate onSubmit={onSubmit} className="space-y-4">
             <FormErrorSummary error={resetPassword.error} />
-            <RhfInput name="token" label="Reset token" register={register} errors={errors} required />
             <RhfInput
               name="newPassword"
               label="New password"

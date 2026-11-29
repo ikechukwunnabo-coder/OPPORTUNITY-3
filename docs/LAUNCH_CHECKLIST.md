@@ -3,53 +3,54 @@
 Date: 2026-11-29
 Original audit commit: `2086ab3`
 Updated evidence commit: `73819fa`
+Current state: Phase 8 closure (2026-11-29) — implementation and final local verification; CI status is tracked by GitHub Actions for the closure commit.
 Source: `MASTER_PROMPT.md:1241-1279`
-Status: **Not ready for release**
+Status: **Conditional — application-code Phase 8 gaps closed and locally verified; full production launch gated on external evidence unless formally accepted**
 
-Legend: Pass = verified in current evidence; Partial = some evidence but open defect/gap; Fail/Pending = not satisfied.
+Legend: Pass = verified locally; Partial = repository implementation with external verification outstanding; Fail/Pending = not executed or not satisfied. Historical CI runs are valid only for their commits; CI status is tracked by GitHub Actions for the closure commit.
 
 ## Application
 
 | Item | Status | Evidence / gap |
 |---|---|---|
-| All core modules work correctly | Pass | Core journeys pass automated E2E; exact Prompt 12 scenario is automated in `backend/apps/reports/test_prompt12_scenario.py`. |
-| All forms have proper validation | Partial | API password validators are configured but not applied (`SEC-03`). |
-| All buttons perform intended actions | Pass | Frontend tests/E2E cover key actions; onboarding skip is documented. |
-| Mobile and desktop interfaces tested | Partial | Pixel 7/iPhone 13 emulation passed; physical devices outstanding (`UX-02`). |
-| Error and loading states implemented | Pass | UI states exist and are exercised across journeys. |
+| All core modules work correctly | Pass (local) | Core journeys pass E2E (`124` passed / `8` skipped); exact Prompt 12 scenario is automated in `backend/apps/reports/test_prompt12_scenario.py`. |
+| All forms have proper validation | Pass (local) | Password validators are enforced in registration/reset (`SEC-03` closed); malformed business IDs validated (`SEC-10` closed). |
+| All buttons perform intended actions | Pass (local) | Frontend `9` files / `59` tests and E2E cover key actions; skips are documented in `docs/FINAL_TEST_RESULTS.md`. |
+| Mobile and desktop interfaces tested | Partial | Pixel 7/iPhone 13 emulation passed and touch targets/focus states improved; physical devices NOT executed (`UX-02`). |
+| Error and loading states implemented | Pass (local) | UI states exist and are exercised across journeys, including offline stock conflicts. |
 
 ## Offline functionality
 
 | Item | Status | Evidence / gap |
 |---|---|---|
-| PWA installation verified | Fail/Pending | `UX-01`: installability and home-screen launch untested. |
-| Offline sales tested | Partial | Component/E2E offline tests exist; exact reconnect journey untested. |
-| Offline expenses tested | Partial | Expense creation exists; offline expense journey is not separately evidenced. |
-| Transactions survive browser restart | Pass | `frontend/e2e/refresh-offline.spec.ts:5-14`; `docs/TESTING.md:24`. |
-| Synchronisation and duplicate prevention tested | Pass | Unit/E2E tests pass; canonical UUID ACKs, rejected-ACK conflicts and prefixed-ID normalization are covered (`SYNC-01` fixed). |
-| Stock conflicts handled safely | Partial | Conflict retention tested; local stock is not decremented offline (`INV-02`). |
+| PWA installation verified | Pending (external) | Manifest, sw v2, offline page and icons implemented; real-device install/home-screen launch NOT executed (`UX-01`). |
+| Offline sales tested | Partial | Offline unit/E2E tests pass, including reconnect journeys; physical-device test NOT executed. |
+| Offline expenses tested | Partial | Offline expense queue implemented and locally tested; physical-device test NOT executed. |
+| Transactions survive browser restart | Pass (local) | `frontend/e2e/refresh-offline.spec.ts`; offline store tests. |
+| Synchronisation and duplicate prevention tested | Pass (local) | Unit/E2E tests pass; canonical UUID ACKs, rejected-ACK conflicts and prefixed-ID normalization are covered (`SYNC-01` fixed). `SYNC-02` startup recovery, bounded retries and retry-limit failure are closed and locally verified. |
+| Stock conflicts handled safely | Pass (local) | Snapshot version/freshness, local shadow stock, oversell guard and stale-sale conflict UI implemented (`INV-02`); real-device verification NOT executed. |
 
 ## Security
 
 | Item | Status | Evidence / gap |
 |---|---|---|
-| Authentication and authorisation tested | Partial | Token/reset tests pass; roles unenforced and password policy not applied (`SEC-02`, `SEC-03`). |
-| Business data isolation verified | Pass | Cross-business GET tests pass; sale/payment FK PATCH reassignment is blocked and regression-tested (`SEC-01` fixed). |
-| HTTPS enabled | Pending | Configured in Nginx template; no real VPS verification (`DEP-01`). |
+| Authentication and authorisation tested | Pass (local) | Token/reset tests pass; roles enforced (`SEC-02`), password validators applied (`SEC-03`), verification email and hashed reset tokens implemented (`SEC-04`, `SEC-08`). |
+| Business data isolation verified | Pass (local) | Cross-business GET tests pass; sale/payment FK PATCH reassignment blocked (`SEC-01`); business-ID validation and CSP/Redis/log hardening implemented. |
+| HTTPS enabled | Pending (external) | Configured in Nginx template; no real VPS verification (`DEP-01`). |
 | Secrets protected | Pass | `.gitignore`, example env files, CI validation. |
-| Security vulnerabilities reviewed | Partial | `docs/FINAL_SECURITY_AUDIT.md` completed with open findings. |
-| Privacy policy and terms published | Fail/Pending | `LEGAL-01`. |
+| Security vulnerabilities reviewed | Pass (local) | `docs/FINAL_SECURITY_AUDIT.md` plus Phase 8 closure: SEC-02–SEC-13 closed locally; runtime VPS behaviour not executed. |
+| Privacy policy and terms published | Partial | Terms/Privacy pages, consent timestamps and export/anonymise endpoints implemented (`LEGAL-01`); publication on target environment NOT executed. |
 
 ## Infrastructure
 
 | Item | Status | Evidence / gap |
 |---|---|---|
-| Production domain configured | Pending | DNS on target VPS is outside workspace. |
-| Database backups enabled | Partial | Scripts and docs exist; scheduler execution not verified (`DEP-02`). |
-| Restore procedure tested | Fail/Pending | No restore drill recorded (`docs/DISASTER_RECOVERY.md:97`). |
-| Monitoring configured | Fail/Pending | Health/logs exist; no alerts/aggregation (`OPS-01`). |
-| Error logging configured | Pass | JSON console logging in settings/formatter. |
-| Deployment rollback documented | Partial | Documented, but rollback drill untested (`MASTER_PROMPT.md:1272`). |
+| Production domain/DNS/TLS/firewall configured | Pending (external) | DNS, certificates and firewall rules on target VPS are outside workspace (`DEP-01`). |
+| Database backups enabled | Partial | Backup script with checksum/manifest and retention exists; scheduler execution and a real backup NOT verified (`DEP-02`). |
+| Restore procedure tested | Pending (external) | Restore preflight/dry-run harness exists; no real restore drill recorded (`docs/BACKUP_RECOVERY_VERIFICATION.md`). |
+| Monitoring configured | Partial | Compose log rotation plus alert/smoke scripts exist; real alerting/aggregation/retention NOT executed (`OPS-01`). |
+| Error logging configured | Pass (local) | JSON console logging, recursive redaction, auth-failure events and trusted-proxy IP handling. |
+| Deployment rollback documented | Partial | Documented; rollback drill NOT executed (`MASTER_PROMPT.md:1272`). |
 
 ## Commercial launch
 
@@ -57,10 +58,10 @@ Legend: Pass = verified in current evidence; Partial = some evidence but open de
 |---|---|---|
 | Five pilot businesses onboarded | Pending | No pilot evidence. |
 | Customer feedback collected | Pending | No feedback evidence. |
-| Pricing tested | Pending | No pricing validation; subscription enforcement incomplete (`SUB-01`). |
+| Pricing tested | Pending | Seeded plans, status endpoint, server-side entitlements and minimal plan UI implemented locally; real billing/payment-provider integration NOT implemented (accepted scope limitation). |
 | Support process established | Pending | No support/SLA documentation. |
-| Product documentation completed | Pass | Core docs plus Phase 8 audit package are present. |
+| Product documentation completed | Pass | Core docs plus Phase 8 audit/closure package are present and reconciled. |
 
 ## Final launch decision
 
-**Not ready for release.** P0 application blockers `SEC-01`, `INV-01`, `FIN-01`, `SYNC-01` and `FIN-02` are closed in `73819fa`, but Critical deployment/restore gates and High PWA, monitoring, subscription and legal gates remain open. A controlled pilot should not accept real customer financial data until `DEP-01`, `DEP-02`, `UX-01`, `UX-02`, `OPS-01`, `SUB-01` and `LEGAL-01` are closed or formally accepted.
+**Conditional: application-code Phase 8 gaps are closed and locally verified; full production launch remains gated on externally executed deployment/restore/device evidence unless formally accepted.** P0 application blockers `SEC-01`, `INV-01`, `FIN-01`, `SYNC-01` and `FIN-02` were closed in `73819fa`; `SEC-02`–`SEC-13`, `INV-02`, `SYNC-02`, `SYNC-03`, `SUB-01`, `SUB-02` and `LEGAL-01` are closed with final local evidence of `131` backend tests / `91%`, `9` frontend test files / `59` tests and `124` E2E passed / `8` skipped. A controlled pilot should not accept real customer financial data until `DEP-01`, `DEP-02`, `UX-01`, `UX-02`, `OPS-01`, real-device/manual accessibility/profiling and billing gaps are executed or formally accepted.

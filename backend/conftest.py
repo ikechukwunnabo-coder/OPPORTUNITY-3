@@ -1,9 +1,40 @@
+import re
+from datetime import timedelta
+
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
-from apps.businesses.models import Business, BusinessMembership, BusinessSettings
+from apps.businesses.models import (
+    Business,
+    BusinessMembership,
+    BusinessSettings,
+    SubscriptionPlan,
+    SubscriptionRecord,
+)
 from apps.products.models import Product
+
+
+def raw_reset_token(message):
+    match = re.search(r'(?:#token=|\?token=)([0-9a-fA-F-]{36})', message.body)
+    assert match, 'No reset token found in the email body.'
+    return match.group(1)
+
+
+def active_trial(business):
+    plan, _ = SubscriptionPlan.objects.get_or_create(
+        code='starter', defaults={'name': 'Starter'}
+    )
+    SubscriptionRecord.objects.get_or_create(
+        business=business,
+        defaults={
+            'plan': plan,
+            'status': 'trial',
+            'starts_at': timezone.now(),
+            'expires_at': timezone.now() + timedelta(days=30),
+        },
+    )
 
 
 @pytest.fixture
@@ -34,6 +65,7 @@ def business(user):
     )
     BusinessMembership.objects.create(business=item, user=user, role='owner')
     BusinessSettings.objects.create(business=item)
+    active_trial(item)
     return item
 
 
@@ -47,6 +79,7 @@ def other_business(other_user):
     )
     BusinessMembership.objects.create(business=item, user=other_user, role='owner')
     BusinessSettings.objects.create(business=item)
+    active_trial(item)
     return item
 
 

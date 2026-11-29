@@ -1,3 +1,5 @@
+import { clearOfflineData } from '../offline/store'
+
 export class APIError extends Error {
   readonly status: number
   readonly code: string
@@ -48,10 +50,15 @@ export function setToken(token: string): void {
   localStorage.setItem(TOKEN_STORAGE_KEY, token)
 }
 
-export function clearSession(): void {
+export async function clearSession(): Promise<void> {
   localStorage.removeItem(TOKEN_STORAGE_KEY)
   localStorage.removeItem(USER_STORAGE_KEY)
   window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  try {
+    await clearOfflineData()
+  } catch {
+    return
+  }
 }
 
 function parsePayload(text: string): unknown {
@@ -101,7 +108,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const payload = parsePayload(await response.text())
 
   if (response.status === 401) {
-    if (!skipAuth) clearSession()
+    if (!skipAuth) void clearSession()
     throw toAPIError(401, payload)
   }
 
@@ -126,7 +133,7 @@ export async function apiDownload(path: string, options: Omit<RequestOptions, 'b
 
   if (!response.ok) {
     const payload = parsePayload(await response.text())
-    if (response.status === 401 && !skipAuth) clearSession()
+    if (response.status === 401 && !skipAuth) void clearSession()
     throw toAPIError(response.status, payload)
   }
   return response.blob()

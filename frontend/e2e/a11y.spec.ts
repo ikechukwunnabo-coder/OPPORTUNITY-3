@@ -19,6 +19,8 @@ const routes = [
   '/app/reports',
   '/app/synchronization',
   '/app/settings',
+  '/terms',
+  '/privacy',
 ]
 
 for (const route of routes) {

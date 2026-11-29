@@ -17,9 +17,7 @@ test('credit sales journey creates a sale with an outstanding balance', async ({
   await page.goto('/app/sales/new')
   await waitForHeading(page, 'New sale')
   await page.getByLabel('Customer (optional)').selectOption({ label: customerName })
-  await page.getByLabel('Product 1').selectOption({
-    label: `${e2e.owner.product_name} (${e2e.owner.product_price})`,
-  })
+  await page.getByLabel('Product 1').selectOption(e2e.owner.product_id!)
   await page.getByLabel('Quantity').fill('3')
   await page.getByLabel('Unit price').fill('2200')
   await page.getByLabel('Notes (optional)').fill('E2E credit sale')

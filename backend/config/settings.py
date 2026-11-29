@@ -52,6 +52,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'config.middleware.ContentSecurityPolicyMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -94,7 +95,10 @@ DATABASES = {
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {
+        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 12},
+    },
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
@@ -112,10 +116,35 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_TOKEN_TTL_SECONDS = int(os.environ.get('AUTH_TOKEN_TTL_SECONDS', '86400'))
 PASSWORD_RESET_TIMEOUT_SECONDS = int(os.environ.get('PASSWORD_RESET_TIMEOUT_SECONDS', '3600'))
+SUBSCRIPTION_TRIAL_DAYS = max(1, int(os.environ.get('SUBSCRIPTION_TRIAL_DAYS', '14')))
 PASSWORD_RESET_URL_TEMPLATE = os.environ.get(
     'PASSWORD_RESET_URL_TEMPLATE',
-    'http://localhost:5173/reset-password?token={token}',
+    'http://localhost:5173/reset-password#token={token}',
 )
+EMAIL_VERIFICATION_URL_TEMPLATE = os.environ.get(
+    'EMAIL_VERIFICATION_URL_TEMPLATE',
+    'http://localhost:5173/verify-email#token={token}',
+)
+
+REDIS_URL = os.environ.get('REDIS_URL', '').strip()
+if REDIS_URL:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': REDIS_URL,
+            'TIMEOUT': 300,
+            'KEY_PREFIX': 'smartbiz',
+        }
+    }
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'smartbiz-local',
+            'TIMEOUT': 300,
+            'KEY_PREFIX': 'smartbiz',
+        }
+    }
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
@@ -171,6 +200,31 @@ CORS_ALLOWED_ORIGINS = [
     for origin in os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',')
     if origin.strip()
 ]
+
+CSP_CONNECT_SOURCES = ' '.join(["'self'"] + CORS_ALLOWED_ORIGINS)
+CSP_DIRECTIVES = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "style-src-elem 'self'",
+    "style-src-attr 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    f'connect-src {CSP_CONNECT_SOURCES}',
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+]
+if IS_PRODUCTION:
+    CSP_DIRECTIVES.append('upgrade-insecure-requests')
+CONTENT_SECURITY_POLICY = '; '.join(CSP_DIRECTIVES) + ';'
+CONTENT_SECURITY_POLICY_RELAXED = CONTENT_SECURITY_POLICY.replace(
+    "script-src 'self'", "script-src 'self' 'unsafe-inline'"
+).replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")
+CSP_RELAXED_PATHS = ('/admin/', '/api/schema/', '/api/docs/', '/api/redoc/')
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'

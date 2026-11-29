@@ -102,10 +102,10 @@ export async function ensureOfflineReady(page: Page) {
   await expect.poll(async () => page.getByLabel('Product 1').locator('option').count()).toBeGreaterThan(1)
 }
 
-export async function recordOfflineSale(page: Page, productLabel: string, note: string) {
+export async function recordOfflineSale(page: Page, productId: string, note: string) {
   await page.goto('/app/sales/new')
   await waitForHeading(page, 'New sale')
-  await page.getByLabel('Product 1').selectOption({ label: productLabel })
+  await page.getByLabel('Product 1').selectOption(productId)
   await page.getByLabel('Quantity').fill('1')
   await page.getByLabel('Unit price').fill('1000')
   await page.getByLabel('Payment 1 amount').fill('1000')

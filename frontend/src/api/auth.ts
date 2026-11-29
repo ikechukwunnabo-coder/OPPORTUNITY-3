@@ -5,7 +5,39 @@ import { queryKeys } from '../lib/queryClient'
 import type { LoginResponse, User } from '../types/api'
 
 export type LoginInput = { email: string; password: string }
-export type RegisterInput = { email: string; username: string; password: string; phone?: string }
+export type RegisterInput = {
+  email: string
+  username: string
+  password: string
+  phone?: string
+  accept_terms: boolean
+  accept_privacy: boolean
+}
+
+export type PrivacyExport = {
+  generated_at: string
+  user: User
+  businesses: Array<{
+    id: string
+    name: string
+    slug: string
+    email: string
+    phone: string
+    currency: string
+    timezone: string
+  }>
+  memberships: Array<{ business: string; business_name: string; role: string; is_active: boolean }>
+  subscriptions: Array<{
+    business: string
+    plan: string
+    status: string
+    starts_at: string
+    expires_at: string | null
+  }>
+  settings: Array<Record<string, string | boolean>>
+  audit_events: Array<{ action: string; entity_type: string; created_at: string }>
+  note: string
+}
 export type PasswordResetInput = { email: string }
 export type PasswordConfirmInput = { token: string; new_password: string }
 export type VerifyEmailInput = { token: string }
@@ -20,6 +52,8 @@ export const authApi = {
   confirmPasswordReset: (payload: PasswordConfirmInput) => apiPost('auth/password-reset-confirm/', payload),
   verifyEmail: (payload: VerifyEmailInput) => apiPost<User>('auth/verify-email/', payload),
   updateProfile: (payload: UpdateProfileInput) => apiPatch<User>('auth/me/', payload),
+  exportPrivacyData: () => apiGet<PrivacyExport>('auth/privacy/export/'),
+  anonymise: () => apiPost<{ detail: string }>('auth/privacy/anonymise/', {}),
 }
 
 export function useLogin() {
@@ -62,6 +96,20 @@ export function useUpdateProfile() {
     mutationFn: authApi.updateProfile,
     onSuccess: (user) => {
       queryClient.setQueryData(queryKeys.auth.me(), user)
+    },
+  })
+}
+
+export function usePrivacyExport() {
+  return useMutation({ mutationFn: authApi.exportPrivacyData })
+}
+
+export function useAnonymiseAccount() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: authApi.anonymise,
+    onSuccess: () => {
+      queryClient.clear()
     },
   })
 }

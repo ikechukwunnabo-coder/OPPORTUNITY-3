@@ -1,14 +1,25 @@
 import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
-import { useUpdateProfile } from '../../api/auth'
-import { useBusiness, useBusinessSettings, useUpdateBusiness, useUpdateBusinessSettings } from '../../api/businesses'
+import {
+  useAnonymiseAccount,
+  usePrivacyExport,
+  useUpdateProfile,
+} from '../../api/auth'
+import {
+  useBusiness,
+  useBusinessSettings,
+  useSubscriptionStatus,
+  useUpdateBusiness,
+  useUpdateBusinessSettings,
+} from '../../api/businesses'
 import { useAuth } from '../../auth/authContext'
 import { FormErrorSummary, QueryState, RhfInput, RhfSelect } from '../../components/common'
 import { PageHeader } from '../../components/screens'
 import { Button, Card, useToast } from '../../components/ui'
+import { clearSession } from '../../lib/apiClient'
 import { useOfflineSync } from '../../offline/offlineContext'
 import { getCachedBusiness } from '../../offline/store'
 import type { CachedBusiness } from '../../offline/types'
@@ -57,11 +68,15 @@ export function SettingsScreen() {
   const { user, refreshMe, logout } = useAuth()
   const { isOnline } = useOfflineSync()
   const [cachedBusiness, setCachedBusiness] = useState<CachedBusiness | undefined>()
+  const [confirmAnonymise, setConfirmAnonymise] = useState(false)
   const business = useBusiness()
   const settings = useBusinessSettings()
   const updateBusiness = useUpdateBusiness()
   const updateSettings = useUpdateBusinessSettings()
   const updateProfile = useUpdateProfile()
+  const subscription = useSubscriptionStatus()
+  const privacyExport = usePrivacyExport()
+  const anonymise = useAnonymiseAccount()
 
   useEffect(() => {
     if (!isOnline) void getCachedBusiness().then(setCachedBusiness)
@@ -149,6 +164,34 @@ export function SettingsScreen() {
     }
   })
 
+  const onExportData = async () => {
+    try {
+      const data = await privacyExport.mutateAsync()
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = 'smartbiz-data-export.json'
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(url)
+      toast.notify('Your data export has been downloaded.')
+    } catch {
+      toast.notify('We could not export your data. Try again when online.')
+    }
+  }
+
+  const onAnonymise = async () => {
+    try {
+      await anonymise.mutateAsync()
+      await clearSession()
+      navigate('/login')
+    } catch {
+      toast.notify('We could not anonymise your account. Try again when online.')
+    }
+  }
+
   const settingsCard = (
     <Card
       title="Receipt and stock settings"
@@ -190,6 +233,51 @@ export function SettingsScreen() {
     </Card>
   )
 
+  const plan = subscription.data
+  const subscriptionCard = (
+    <Card
+      title="Plan and status"
+      description="Trial and plan information comes from your account. SMARTBIZ does not store payment details."
+    >
+      {subscription.isPending ? <p className="text-sm text-ink">Loading plan status…</p> : null}
+      {subscription.isError ? (
+        <p className="text-sm text-error">Plan status is unavailable right now.</p>
+      ) : null}
+      {plan ? (
+        <div className="space-y-3 text-sm text-ink">
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <dt className="font-semibold text-deep-navy">Plan</dt>
+              <dd>{plan.plan?.name ?? 'No plan assigned'}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-deep-navy">Status</dt>
+              <dd>{plan.status}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-deep-navy">Expires</dt>
+              <dd>
+                {plan.expires_at
+                  ? new Date(plan.expires_at).toLocaleDateString()
+                  : 'No expiry date'}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-deep-navy">Business access</dt>
+              <dd>{plan.is_active ? 'Active' : 'Paused'}</dd>
+            </div>
+          </dl>
+          {!plan.is_active ? (
+            <p role="status" className="rounded-lg bg-warning/20 px-3 py-2 text-deep-navy">
+              Business features are paused because your trial has ended or your plan is inactive.
+              Contact your administrator to restore access.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </Card>
+  )
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -204,6 +292,7 @@ export function SettingsScreen() {
           </Button>
         }
       />
+      {subscriptionCard}
       {isOnline ? <QueryState query={business} loadingLabel="Loading business details">{businessCard}</QueryState> : businessCard}
       {isOnline ? <QueryState query={settings} loadingLabel="Loading settings">{settingsCard}</QueryState> : settingsCard}
       <Card title="Your profile">
@@ -216,6 +305,51 @@ export function SettingsScreen() {
           </div>
           <Button type="submit" loading={updateProfile.isPending} disabled={!isOnline}>Save profile</Button>
         </form>
+      </Card>
+      <Card
+        title="Privacy and your data"
+        description="Download a copy of your data or anonymise your account. Audit and financial records are retained by law."
+      >
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="secondary"
+            loading={privacyExport.isPending}
+            disabled={!isOnline}
+            onClick={() => void onExportData()}
+          >
+            Download my data
+          </Button>
+          {confirmAnonymise ? (
+            <>
+              <Button
+                variant="ghost"
+                loading={anonymise.isPending}
+                disabled={!isOnline}
+                onClick={() => void onAnonymise()}
+              >
+                Confirm anonymisation
+              </Button>
+              <Button variant="secondary" onClick={() => setConfirmAnonymise(false)}>
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button variant="ghost" disabled={!isOnline} onClick={() => setConfirmAnonymise(true)}>
+              Anonymise my account
+            </Button>
+          )}
+        </div>
+        {confirmAnonymise ? (
+          <p role="status" className="mt-3 rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
+            This signs you out permanently and cannot be undone.
+          </p>
+        ) : null}
+        <p className="mt-4 text-sm text-ink">
+          Read our{' '}
+          <Link to="/terms" className="font-semibold text-navy underline">Terms of Service</Link>{' '}
+          and{' '}
+          <Link to="/privacy" className="font-semibold text-navy underline">Privacy Policy</Link>.
+        </p>
       </Card>
     </div>
   )

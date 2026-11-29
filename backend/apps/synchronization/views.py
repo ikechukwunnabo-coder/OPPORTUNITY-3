@@ -5,7 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.response import Response
 
-from apps.common.permissions import IsBusinessMember
+from apps.common.permissions import CanManageSync, IsBusinessMember
 from apps.common.viewsets import BusinessScopedViewSetMixin
 from apps.synchronization.models import SyncOperation
 from apps.synchronization.serializers import SyncOperationSerializer, resolved_business
@@ -14,7 +14,7 @@ from apps.synchronization.serializers import SyncOperationSerializer, resolved_b
 class SyncOperationViewSet(BusinessScopedViewSetMixin, viewsets.ModelViewSet):
     queryset = SyncOperation.objects.select_related('business')
     serializer_class = SyncOperationSerializer
-    permission_classes = [IsBusinessMember]
+    permission_classes = [IsBusinessMember, CanManageSync]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     search_fields = ['entity_type', 'operation', 'idempotency_key']
     filterset_fields = ['status', 'entity_type']

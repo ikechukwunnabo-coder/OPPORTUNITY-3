@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiGet, apiPatch, apiPost } from '../lib/apiClient'
 import { queryKeys } from '../lib/queryClient'
 import { cacheBusiness } from '../offline/store'
-import type { Business, BusinessSettings } from '../types/api'
+import type { Business, BusinessSettings, SubscriptionStatus } from '../types/api'
 
 export type BusinessRegisterInput = {
   name: string
@@ -24,6 +24,7 @@ export const businessesApi = {
     return business
   },
   settings: () => apiGet<BusinessSettings>('businesses/settings/'),
+  subscriptionStatus: () => apiGet<SubscriptionStatus>('businesses/subscription/status/'),
   update: (payload: BusinessUpdateInput) => apiPatch<Business>('businesses/me/', payload),
   updateSettings: (payload: BusinessSettingsInput) => apiPatch<BusinessSettings>('businesses/settings/', payload),
 }
@@ -34,6 +35,13 @@ export function useBusiness() {
 
 export function useBusinessSettings() {
   return useQuery({ queryKey: queryKeys.businesses.settings(), queryFn: businessesApi.settings })
+}
+
+export function useSubscriptionStatus() {
+  return useQuery({
+    queryKey: queryKeys.businesses.subscription(),
+    queryFn: businessesApi.subscriptionStatus,
+  })
 }
 
 export function useRegisterBusiness() {

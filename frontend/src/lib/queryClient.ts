@@ -23,6 +23,7 @@ export const queryKeys = {
     me: () => ['smartbiz', 'businesses', 'me'] as const,
     settings: () => ['smartbiz', 'businesses', 'settings'] as const,
     plans: () => ['smartbiz', 'businesses', 'plans'] as const,
+    subscription: () => ['smartbiz', 'businesses', 'subscription'] as const,
   },
   products: {
     all: ['smartbiz', 'products'] as const,

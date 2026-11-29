@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useBusiness } from '../../api/businesses'
 import { useDashboard } from '../../api/reports'
 import { QueryState } from '../../components/common'
-import { Card, StateBlock, type IconName } from '../../components/ui'
+import { Button, Card, Icon, StateBlock, type IconName } from '../../components/ui'
 import { MetricCard, PageHeader } from '../../components/screens'
 import { formatDateTime, formatMoney } from '../../lib/format'
 import type { RecentTransaction } from '../../types/api'
@@ -18,6 +18,7 @@ type DashboardMetric = {
 
 function transactionLabel(transaction: RecentTransaction): string {
   if (transaction.type === 'sale') return transaction.status === 'voided' ? 'Voided sale' : 'Sale'
+  if (transaction.type === 'expense') return 'Expense'
   if (transaction.payment_type === 'sale_refund') return 'Refund'
   return 'Payment'
 }
@@ -90,6 +91,43 @@ export function DashboardScreen() {
       ]
     : []
 
+  const shortcuts: DashboardMetric[] = dashboard.data
+    ? [
+        {
+          label: 'Overview',
+          value: formatMoney(dashboard.data.today_sales, currency),
+          hint: 'Sales recorded today',
+          icon: 'sales',
+          actionLabel: 'Open sales',
+          onAction: () => navigate('/app/sales'),
+        },
+        {
+          label: 'Inventory',
+          value: `${dashboard.data.low_stock_count} low stock`,
+          hint: 'Products needing restock',
+          icon: 'inventory',
+          actionLabel: 'Review inventory',
+          onAction: () => navigate('/app/inventory'),
+        },
+        {
+          label: 'Customers',
+          value: formatMoney(dashboard.data.outstanding_customer_debt, currency),
+          hint: 'Outstanding customer debt',
+          icon: 'customers',
+          actionLabel: 'View customer debts',
+          onAction: () => navigate('/app/customers/debts'),
+        },
+        {
+          label: 'Reports',
+          value: formatMoney(dashboard.data.operating_profit, currency),
+          hint: 'Operating profit this month',
+          icon: 'reports',
+          actionLabel: 'Open reports',
+          onAction: () => navigate('/app/reports'),
+        },
+      ]
+    : []
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -99,7 +137,7 @@ export function DashboardScreen() {
           <button
             type="button"
             onClick={() => navigate('/app/reports')}
-            className="text-sm font-semibold text-navy underline"
+            className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-navy underline"
           >
             Open reports
           </button>
@@ -122,6 +160,36 @@ export function DashboardScreen() {
         </section>
       </QueryState>
 
+      <QueryState query={dashboard} loadingLabel="Loading workspace shortcuts">
+        <section aria-label="Workspace shortcuts" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {shortcuts.map((shortcut) => (
+            <Card key={shortcut.label} className="h-full">
+              <div className="flex h-full flex-col justify-between gap-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink">{shortcut.label}</p>
+                    <p className="mt-2 text-xl font-bold text-deep-navy">{shortcut.value}</p>
+                    <p className="mt-1 text-xs text-ink">{shortcut.hint}</p>
+                  </div>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-navy/10 text-navy">
+                    <Icon name={shortcut.icon} size={19} />
+                  </span>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={shortcut.onAction}
+                  aria-label={`${shortcut.actionLabel} from dashboard`}
+                >
+                  {shortcut.actionLabel}
+                  <Icon name="arrowRight" size={15} />
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </section>
+      </QueryState>
+
       <QueryState query={dashboard} loadingLabel="Loading recent transactions">
         <Card title="Recent activity" description="Latest sales and payments across your workspace.">
           {dashboard.data?.recent_transactions.length ? (
@@ -133,7 +201,7 @@ export function DashboardScreen() {
                 >
                   <div>
                     <p className="text-sm font-semibold text-deep-navy">{transactionLabel(transaction)}</p>
-                    <p className="text-xs text-ink">{transaction.reference || '-'}</p>
+                    <p className="text-xs text-ink">{transaction.description || transaction.reference || '-'}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-semibold text-deep-navy">{formatMoney(transaction.amount, currency)}</p>

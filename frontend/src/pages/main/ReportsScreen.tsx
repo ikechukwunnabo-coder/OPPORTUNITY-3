@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { useBusiness } from '../../api/businesses'
 import {
@@ -32,6 +33,7 @@ type DebtRow = { customer_id: string; customer: string; balance: string }
 type LowStockRow = { id: string; name: string; stock: string; reorder_level: string }
 
 export function ReportsScreen() {
+  const navigate = useNavigate()
   const business = useBusiness()
   const toast = useToast()
   const currency = business.data?.currency ?? 'NGN'
@@ -81,7 +83,10 @@ export function ReportsScreen() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Reports" description="Live sales, expense, stock, debt, and profit figures." />
+      <PageHeader
+        title="Reports"
+        description="Live figures calculated by the server from synchronised sales, expenses, stock, and customer records."
+      />
       <Card title="Export" description="Download the filtered sales rows as a CSV file.">
         <Button type="button" loading={exporting} onClick={() => void exportCsv()}>
           Export sales CSV
@@ -100,7 +105,14 @@ export function ReportsScreen() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <QueryState query={sales} loadingLabel="Loading sales summary">
-          <Card title="Sales summary">
+          <Card
+            title="Sales summary"
+            actions={
+              <Button variant="ghost" size="sm" onClick={() => navigate('/app/sales')} aria-label="View sales records">
+                View sales
+              </Button>
+            }
+          >
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-ink">Sales</dt><dd className="font-semibold">{sales.data?.sales_count ?? 0}</dd></div>
               <div className="flex justify-between"><dt className="text-ink">Gross sales</dt><dd className="font-semibold">{formatMoney(sales.data?.gross_sales ?? '0', currency)}</dd></div>
@@ -114,7 +126,14 @@ export function ReportsScreen() {
           </Card>
         </QueryState>
         <QueryState query={expenses} loadingLabel="Loading expense summary">
-          <Card title="Expense summary">
+          <Card
+            title="Expense summary"
+            actions={
+              <Button variant="ghost" size="sm" onClick={() => navigate('/app/expenses')} aria-label="View expense records">
+                View expenses
+              </Button>
+            }
+          >
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-ink">Expenses</dt><dd className="font-semibold">{expenses.data?.expense_count ?? 0}</dd></div>
               <div className="flex justify-between"><dt className="text-ink">Operating expenses</dt><dd className="font-semibold">{formatMoney(expenses.data?.operating_expenses ?? '0', currency)}</dd></div>
@@ -122,7 +141,14 @@ export function ReportsScreen() {
           </Card>
         </QueryState>
         <QueryState query={inventory} loadingLabel="Loading inventory summary">
-          <Card title="Inventory summary">
+          <Card
+            title="Inventory summary"
+            actions={
+              <Button variant="ghost" size="sm" onClick={() => navigate('/app/inventory')} aria-label="View inventory records">
+                View inventory
+              </Button>
+            }
+          >
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-ink">Products</dt><dd className="font-semibold">{inventory.data?.product_count ?? 0}</dd></div>
               <div className="flex justify-between"><dt className="text-ink">Stock value</dt><dd className="font-semibold">{formatMoney(inventory.data?.inventory_value ?? '0', currency)}</dd></div>
@@ -131,7 +157,14 @@ export function ReportsScreen() {
           </Card>
         </QueryState>
         <QueryState query={debts} loadingLabel="Loading customer debts">
-          <Card title="Customer debts">
+          <Card
+            title="Customer debts"
+            actions={
+              <Button variant="ghost" size="sm" onClick={() => navigate('/app/customers/debts')} aria-label="View customer debt records">
+                View debts
+              </Button>
+            }
+          >
             <p className="text-sm text-ink">Total outstanding</p>
             <p className="mt-1 text-2xl font-bold text-deep-navy">{formatMoney(debts.data?.total_outstanding ?? '0', currency)}</p>
             <p className="mt-1 text-xs text-ink">{debts.data?.customers_with_debt ?? 0} customers with debt</p>

@@ -19,7 +19,7 @@ test('reconnection journey syncs the offline sale when the network returns', asy
   const note = uniqueName('E2E reconnect sync')
   await ensureOfflineReady(page)
   await context.setOffline(true)
-  await recordOfflineSale(page, `${e2e.owner.product_name} (${e2e.owner.product_price})`, note)
+  await recordOfflineSale(page, e2e.owner.product_id!, note)
 
   await context.setOffline(false)
   await waitForHeading(page, 'Synchronisation status')

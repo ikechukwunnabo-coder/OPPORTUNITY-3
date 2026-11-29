@@ -6,9 +6,7 @@ test('sales journey records a paid sale and shows its detail', async ({ page, ow
   await page.goto('/app/sales/new')
   await waitForHeading(page, 'New sale')
 
-  await page.getByLabel('Product 1').selectOption({
-    label: `${e2e.owner.product_name} (${e2e.owner.product_price})`,
-  })
+  await page.getByLabel('Product 1').selectOption(e2e.owner.product_id!)
   await page.getByLabel('Quantity').fill('2')
   await page.getByLabel('Unit price').fill('2600')
   await page.getByLabel('Payment 1 amount').fill('5200')

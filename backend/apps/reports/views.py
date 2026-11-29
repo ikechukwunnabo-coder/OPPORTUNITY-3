@@ -4,9 +4,10 @@ import io
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import HttpResponse
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
-from apps.common.permissions import IsBusinessMember
+from apps.common.permissions import CanExportReports, IsBusinessMember
+from apps.common.services import csv_safe
+from apps.common.viewsets import SubscriptionEntitlementAPIView
 from apps.sales.models import Sale
 from apps.reports.serializers import (
     ReportQuerySerializer,
@@ -31,7 +32,7 @@ class ScopedIsBusinessMember(IsBusinessMember):
             return False
 
 
-class ReportView(APIView):
+class ReportView(SubscriptionEntitlementAPIView):
     permission_classes = [ScopedIsBusinessMember]
     service = None
     accepts_dates = False
@@ -61,6 +62,8 @@ class SalesSummaryView(ReportView):
 
 
 class SalesCsvExportView(ReportView):
+    permission_classes = [ScopedIsBusinessMember, CanExportReports]
+
     def get(self, request, *args, **kwargs):
         serializer = ReportQuerySerializer(
             data=request.query_params,
@@ -88,9 +91,9 @@ class SalesCsvExportView(ReportView):
         ])
         for sale in sales.order_by('sale_date', 'reference'):
             writer.writerow([
-                sale.reference,
+                csv_safe(sale.reference),
                 sale.sale_date.isoformat(),
-                sale.customer.name if sale.customer else '',
+                csv_safe(sale.customer.name if sale.customer else ''),
                 sale.status,
                 str(sale.total_amount),
                 str(sale.paid_amount),

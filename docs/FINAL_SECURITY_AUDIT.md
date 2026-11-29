@@ -3,11 +3,12 @@
 Audit date: 2026-11-29
 Original audited commit: `2086ab3`
 Updated evidence commit: `73819fa`
-Scope: authentication, authorisation, business isolation, application security, transport/deployment security controls. This is a point-in-time source and CI-evidence review, not a penetration test and not a claim that SMARTBIZ is completely secure.
+Current state: Phase 8 closure (2026-11-29) — implementation and final local verification; CI status is tracked by GitHub Actions for the closure commit.
+Scope: authentication, authorisation, business isolation, application security, transport/deployment security controls. This is a point-in-time source and local-evidence review, not a penetration test and not a claim that SMARTBIZ is completely secure.
 
 ## Decision
 
-**Not ready for release.** No Critical application-code exploit was confirmed, and the High authorisation/isolation defect `SEC-01` is fixed and retested in `73819fa`. Several Medium authentication/application-security gaps remain open. Dynamic exploitation, real VPS TLS/firewall behaviour and CI scan logs were not independently re-run during the original audit; CI runs `46266692336` and `46273766733` passed all configured scan steps.
+**Conditional: application-code Phase 8 gaps are closed and locally verified; full production launch remains gated on externally executed deployment/restore/device evidence unless formally accepted.** No Critical application-code exploit was confirmed; `SEC-01` was fixed and retested in `73819fa`, and `SEC-02`–`SEC-13` plus `SYNC-02` are closed with local test evidence. Dynamic exploitation, real VPS TLS/firewall behaviour and SMTP delivery were not performed; CI status is tracked by GitHub Actions for the closure commit. Historical runs `46266692336`, `46268432060`, `46273766733` and `46275437264` are valid only for their commits.
 
 ## Verified controls
 
@@ -28,33 +29,34 @@ Scope: authentication, authorisation, business isolation, application security, 
 | ID | Severity | Finding | Evidence | Status |
 |---|---|---|---|---|
 | SEC-01 | High | Sale/payment serializers expose writable `business`, `customer`, `sale`, `supplier` and `created_by` fields, and the viewsets have no update guard. A member can PATCH an owned sale/payment to reference a foreign customer/sale, contaminating their own reports and potentially affecting victim balances. | `backend/apps/sales/serializers.py`; `backend/apps/sales/test_api.py` | Fixed in `73819fa`; cross-business PATCH regression tests pass |
-| SEC-02 | Medium | Roles exist but are not enforced; any active member, including a viewer, can mutate financial records. | `backend/apps/businesses/models.py:59-67`; `backend/apps/common/permissions.py:42-46` | Open; source-verified |
-| SEC-03 | Medium | API password validators are configured but registration/reset only enforce `min_length=8`; weak 8+ character passwords are accepted. | `backend/config/settings.py:95-100`; `backend/apps/accounts/serializers.py:16-22`, `:33-34`, `:52-59` | Open |
-| SEC-04 | Medium | Email verification is inoperative: no verification email is sent and no endpoint gates on `email_verified`. | `backend/apps/accounts/views.py:38-49`; `backend/apps/accounts/models.py:13`; `frontend/src/pages/auth/EmailVerificationScreen.tsx:42` | Open |
-| SEC-05 | Medium | Offline logout leaves residual access: token/user are cleared but IndexedDB business data and pending operations are not, and server token remains valid until TTL if the logout API fails. | `frontend/src/lib/apiClient.ts:51-55`; `frontend/src/auth/AuthProvider.tsx:64-80`; `frontend/src/offline/store.ts:29-104` | Open |
-| SEC-06 | Medium | Throttles use LocMemCache with 3 Gunicorn workers, so counters are per-process and limits are multiplied; no per-account lockout exists. | `backend/config/settings.py:134-146`; `docker-compose.production.yml:59-60`; `backend/apps/accounts/throttles.py:4-25` | Open; multi-worker behaviour untested |
-| SEC-07 | Medium | No Content-Security-Policy while tokens are stored in `localStorage`; any XSS yields token theft without a second layer. | `infrastructure/nginx/production.conf.template:23-27`; `frontend/src/lib/apiClient.ts:43-49` | Open |
-| SEC-08 | Medium | Password-reset tokens are plaintext UUIDs in the database and URLs, creating history/referrer/log leakage risk. Entropy/expiry/single-use mitigate but do not remove it. | `backend/apps/accounts/models.py:14`; `backend/apps/accounts/views.py:92-94`; `frontend/src/pages/auth/ResetPasswordScreen.tsx:23-34` | Open |
-| SEC-09 | Low | CSV formula injection via raw `reference` and `customer.name` values beginning with `=`, `+`, `-` or `@`. | `backend/apps/reports/views.py:80-98`; `backend/apps/sales/serializers.py:89`; `backend/apps/customers/serializers.py:47` | Open |
-| SEC-10 | Low | Malformed `?business=` values can yield 500 on viewsets using plain `IsBusinessMember`. | `backend/apps/common/permissions.py:22-26`, `:42-46`; guards exist only in `backend/apps/expenses/views.py:16-21`, `backend/apps/reports/views.py:26-31`, `backend/apps/businesses/views.py:33-40` | Open; HTTP response untested |
-| SEC-11 | Low | Django admin is publicly proxied and OpenAPI/Swagger/Redoc are `AllowAny`. | `backend/config/urls.py:17-21`; `infrastructure/nginx/production.conf.template:78-86` | Open; restrict before launch |
-| SEC-12 | Low | Static/dependency scan configuration exists and CI passed, but local scanners are unavailable and no standalone scan report is committed. | `.github/workflows/ci.yml:27`, `:68-70`; CI run `46266692336` | Config verified; local evidence unavailable |
-| SEC-13 | Low | Business/settings PATCH logs raw `request.data`; no auth-failure audit events; `X-Forwarded-For` is used unvalidated; JSON formatter emits tracebacks. | `backend/apps/businesses/views.py:146-154`, `:172-180`; `backend/apps/common/services.py:10-35`, `:60-61`; `backend/config/log_formatters.py:14-15` | Open |
+| SEC-02 | Medium | Roles were defined but not enforced; any active member, including a viewer, could mutate financial records. | `backend/apps/common/permissions.py`; `backend/apps/common/test_roles.py` | Closed; locally verified |
+| SEC-03 | Medium | Password validators were configured but registration/reset only enforced `min_length=8`. | `backend/config/settings.py`; `backend/apps/accounts/serializers.py`; `backend/apps/accounts/test_security.py` | Closed; locally verified |
+| SEC-04 | Medium | Email verification was inoperative: no verification email was sent and no endpoint gated on `email_verified`. | `backend/apps/accounts/services.py`; `backend/apps/accounts/views.py`; `frontend/src/pages/auth/EmailVerificationScreen.tsx` | Closed; locally verified; SMTP delivery on VPS external |
+| SEC-05 | Medium | Offline logout left residual IndexedDB business data and pending operations; server token could remain valid if logout API failed. | `frontend/src/auth/AuthProvider.tsx`; `frontend/src/lib/apiClient.ts`; `frontend/src/offline/store.ts` | Closed; locally verified |
+| SEC-06 | Medium | Throttles used LocMemCache with 3 Gunicorn workers (per-process counters, multiplied limits); no account-scoped lockout existed. | `backend/config/settings.py`; `backend/apps/accounts/throttles.py`; `docker-compose.production.yml` | Closed; locally verified; runtime multi-worker behaviour external |
+| SEC-07 | Medium | No Content-Security-Policy while tokens are stored in `localStorage`. | `infrastructure/nginx/production.conf.template:28`; `backend/config/middleware.py`; `backend/config/test_security.py` | Closed; locally verified; token still in `localStorage` |
+| SEC-08 | Medium | Password-reset tokens were plaintext UUIDs in the database and URLs, creating history/referrer/log leakage risk. | `backend/apps/accounts/tokens.py`; `backend/apps/accounts/migrations/0002_hash_password_reset_token.py`; `frontend/src/pages/auth/ResetPasswordScreen.tsx` | Closed; locally verified |
+| SEC-09 | Low | CSV formula injection via raw `reference` and `customer.name` values beginning with `=`, `+`, `-` or `@`. | `backend/apps/reports/views.py`; `backend/apps/reports/test_api.py:375` | Closed; locally verified |
+| SEC-10 | Low | Malformed `?business=` values could yield 500 on viewsets using plain `IsBusinessMember`. | `backend/apps/common/permissions.py`; `backend/apps/common/test_permissions.py` | Closed; locally verified |
+| SEC-11 | Low | Django admin was publicly proxied and OpenAPI/Swagger/Redoc were `AllowAny`. | `backend/config/urls.py:39-49`; `infrastructure/nginx/production.conf.template` | Closed; locally verified; runtime exposure external |
+| SEC-12 | Low | Static/dependency scan configuration existed but no standalone report artifact was committed. | `.github/workflows/ci.yml:77-91`; `frontend/package.json:18` | Configured; CI status tracked for the closure commit |
+| SEC-13 | Low | Business/settings PATCH logged raw `request.data`; no auth-failure audit events; `X-Forwarded-For` was used unvalidated; JSON formatter emitted tracebacks. | `backend/apps/common/services.py`; `backend/config/log_formatters.py`; `backend/apps/businesses/views.py` | Closed; locally verified |
 
 ## Explicit status separation
 
-- **Verified by source/test/config:** controls and findings above, tracked secret hygiene, CI step success in runs `46266692336` and `46273766733`, and SEC-01 regression coverage after P0 closure.
-- **Assumed:** production values from `.env.production.example` and Nginx/Django templates are applied on the real VPS.
-- **Untested:** dynamic exploitation of SEC-10, runtime effect of SEC-05/SEC-06/SEC-08 on the target environment, real TLS/firewall behaviour, backup restoration, and production log retention. SEC-01 is fixed but was not dynamically exploited before or after the fix.
+- **Verified locally for Phase 8 closure:** SEC-02–SEC-13 and SYNC-02 source/test/config controls, tracked secret hygiene, local security tests, and the final `131` backend / `59` frontend unit / `124` E2E pass results. SEC-01 regression coverage was verified earlier at `73819fa`.
+- **Historical CI only:** scan/test success in runs `46266692336` and `46273766733`, with `46268432060` and `46275437264` also commit-scoped. CI status for the closure commit is tracked by GitHub Actions.
+- **Assumed, not verified:** production values from `.env.production.example` and Nginx/Django templates are applied on the real VPS.
+- **NOT executed:** dynamic exploitation of the findings, real SMTP verification delivery, runtime effect of Redis throttles/lockout and CSP on the target environment, real TLS/firewall behaviour, production HTTPS/auth/PWA/offline checks, backup restoration/RPO/RTO, production log retention, real-device and manual accessibility checks, and production-like profiling.
 
-## Required before release
+## Required before full production launch (external or formal acceptance)
 
-SEC-01 is closed in `73819fa`: related IDs are read-only/server-derived and cross-business PATCH attempts are regression-tested. The following remain required:
+SEC-01 is closed in `73819fa`, and SEC-02–SEC-13 plus SYNC-02 are closed with local evidence. The following remain required for a full launch decision; none is claimed as verified here:
 
-1. Enforce roles on all financial mutations and exports.
-2. Enforce Django password validators in registration/reset and make email verification functional or remove the claim.
-3. Clear IndexedDB on logout/expiry and invalidate server tokens correctly.
-4. Add shared cache (for example Redis) for throttles and per-account lockout.
-5. Add CSP and move tokens to httpOnly, Secure, SameSite cookies where practical.
-6. Escape CSV formula-leading fields and harden business-ID parsing.
-7. Restrict or authenticate admin/docs exposure and add auth-failure audit events.
+1. Execute and verify real VPS deployment with TLS, DNS, firewall, secrets, HTTPS/auth/PWA/offline checks.
+2. Complete a real backup restore drill with RPO/RTO approval.
+3. Verify runtime Redis throttles/lockout, CSP and SMTP delivery in the deployed environment.
+4. Complete physical-device checks, manual accessibility audit and Lighthouse/production-like profiling.
+5. Provide real billing/payment-provider integration or formally accept its absence as a scope limitation.
+6. Confirm CI scan artifact and bundle-gate status for the closure commit.
+7. Accept the remaining `localStorage` token residual risk.

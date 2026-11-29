@@ -11,6 +11,8 @@ import { RegistrationScreen } from './pages/auth/RegistrationScreen'
 import { ForgotPasswordScreen } from './pages/auth/ForgotPasswordScreen'
 import { ResetPasswordScreen } from './pages/auth/ResetPasswordScreen'
 import { EmailVerificationScreen } from './pages/auth/EmailVerificationScreen'
+import { TermsScreen } from './pages/legal/TermsScreen'
+import { PrivacyScreen } from './pages/legal/PrivacyScreen'
 import { WelcomeScreen } from './pages/onboarding/WelcomeScreen'
 import { BusinessInformationScreen } from './pages/onboarding/BusinessInformationScreen'
 import { BusinessCategoryScreen } from './pages/onboarding/BusinessCategoryScreen'
@@ -50,6 +52,8 @@ function App() {
             <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
             <Route path="/reset-password" element={<ResetPasswordScreen />} />
             <Route path="/verify-email" element={<EmailVerificationScreen />} />
+            <Route path="/terms" element={<TermsScreen />} />
+            <Route path="/privacy" element={<PrivacyScreen />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/onboarding/welcome" element={<WelcomeScreen />} />
               <Route path="/onboarding/business" element={<BusinessInformationScreen />} />
