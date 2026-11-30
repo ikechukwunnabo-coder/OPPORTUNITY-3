@@ -2,13 +2,13 @@
 
 Audit date: 2026-11-29
 Original audited commit: `2086ab3`
-Updated evidence commit: `73819fa`
-Current state: Phase 8 closure (2026-11-29) — implementation and final local verification; CI status is tracked by GitHub Actions for the closure commit.
+Updated evidence commit: `8ea1ba9`
+Current state: UI/UX polish (2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
 Scope: authentication, authorisation, business isolation, application security, transport/deployment security controls. This is a point-in-time source and local-evidence review, not a penetration test and not a claim that SMARTBIZ is completely secure.
 
 ## Decision
 
-**Conditional: application-code Phase 8 gaps are closed and locally verified; full production launch remains gated on externally executed deployment/restore/device evidence unless formally accepted.** No Critical application-code exploit was confirmed; `SEC-01` was fixed and retested in `73819fa`, and `SEC-02`–`SEC-13` plus `SYNC-02` are closed with local test evidence. Dynamic exploitation, real VPS TLS/firewall behaviour and SMTP delivery were not performed; CI status is tracked by GitHub Actions for the closure commit. Historical runs `46266692336`, `46268432060`, `46273766733` and `46275437264` are valid only for their commits.
+**Conditional: application-code Phase 8 gaps and UI/UX polish are closed and locally/CI verified; full production launch remains gated on externally executed deployment/restore/device evidence unless formally accepted.** No Critical application-code exploit was confirmed; `SEC-01` was fixed and retested in `73819fa`, and `SEC-02`–`SEC-13` plus `SYNC-02` are closed with local test evidence. UI/UX polish at `8ea1ba9` changed presentation and accessibility components only; authentication, authorisation, business isolation, token storage, CSP configuration and offline-store clearing are unchanged. Dynamic exploitation, real VPS TLS/firewall behaviour and SMTP delivery were not performed. Current CI evidence is run `46316946026`; historical runs `46266692336`, `46268432060`, `46273766733` and `46275437264` are valid only for their commits.
 
 ## Verified controls
 
@@ -39,13 +39,14 @@ Scope: authentication, authorisation, business isolation, application security, 
 | SEC-09 | Low | CSV formula injection via raw `reference` and `customer.name` values beginning with `=`, `+`, `-` or `@`. | `backend/apps/reports/views.py`; `backend/apps/reports/test_api.py:375` | Closed; locally verified |
 | SEC-10 | Low | Malformed `?business=` values could yield 500 on viewsets using plain `IsBusinessMember`. | `backend/apps/common/permissions.py`; `backend/apps/common/test_permissions.py` | Closed; locally verified |
 | SEC-11 | Low | Django admin was publicly proxied and OpenAPI/Swagger/Redoc were `AllowAny`. | `backend/config/urls.py:39-49`; `infrastructure/nginx/production.conf.template` | Closed; locally verified; runtime exposure external |
-| SEC-12 | Low | Static/dependency scan configuration existed but no standalone report artifact was committed. | `.github/workflows/ci.yml:77-91`; `frontend/package.json:18` | Configured; CI status tracked for the closure commit |
+| SEC-12 | Low | Static/dependency scan configuration existed but no standalone report artifact was committed. | `.github/workflows/ci.yml:77-91`; `frontend/package.json:18` | Configured; current CI run `46316946026` green |
 | SEC-13 | Low | Business/settings PATCH logged raw `request.data`; no auth-failure audit events; `X-Forwarded-For` was used unvalidated; JSON formatter emitted tracebacks. | `backend/apps/common/services.py`; `backend/config/log_formatters.py`; `backend/apps/businesses/views.py` | Closed; locally verified |
 
 ## Explicit status separation
 
-- **Verified locally for Phase 8 closure:** SEC-02–SEC-13 and SYNC-02 source/test/config controls, tracked secret hygiene, local security tests, and the final `131` backend / `59` frontend unit / `124` E2E pass results. SEC-01 regression coverage was verified earlier at `73819fa`.
-- **Historical CI only:** scan/test success in runs `46266692336` and `46273766733`, with `46268432060` and `46275437264` also commit-scoped. CI status for the closure commit is tracked by GitHub Actions.
+- **Verified locally for Phase 8 closure:** SEC-02–SEC-13 and SYNC-02 source/test/config controls, tracked secret hygiene, local security tests, and the `131` backend / `59` frontend unit results. SEC-01 regression coverage was verified earlier at `73819fa`.
+- **Verified at UI/UX polish commit `8ea1ba9`:** frontend lint/typecheck, `9` files / `59` tests, build and `check:bundle` passed locally/CI; automated axe passed on 17 routes across Chromium, Android and WebKit; CI run `46316946026` passed all four jobs with `124` E2E passed / `8` skipped.
+- **Historical CI only:** scan/test success in runs `46266692336` and `46273766733`, with `46268432060` and `46275437264` also commit-scoped.
 - **Assumed, not verified:** production values from `.env.production.example` and Nginx/Django templates are applied on the real VPS.
 - **NOT executed:** dynamic exploitation of the findings, real SMTP verification delivery, runtime effect of Redis throttles/lockout and CSP on the target environment, real TLS/firewall behaviour, production HTTPS/auth/PWA/offline checks, backup restoration/RPO/RTO, production log retention, real-device and manual accessibility checks, and production-like profiling.
 
@@ -58,5 +59,5 @@ SEC-01 is closed in `73819fa`, and SEC-02–SEC-13 plus SYNC-02 are closed with 
 3. Verify runtime Redis throttles/lockout, CSP and SMTP delivery in the deployed environment.
 4. Complete physical-device checks, manual accessibility audit and Lighthouse/production-like profiling.
 5. Provide real billing/payment-provider integration or formally accept its absence as a scope limitation.
-6. Confirm CI scan artifact and bundle-gate status for the closure commit.
+6. Confirm CI scan artifact and bundle-gate status for the reviewed commit; current repository baseline is `8ea1ba9` with CI run `46316946026` green, while target-environment runtime behaviour remains external.
 7. Accept the remaining `localStorage` token residual risk.

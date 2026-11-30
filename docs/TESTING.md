@@ -1,10 +1,12 @@
 # Testing
 
-Final Phase 8 consolidated results: `docs/FINAL_TEST_RESULTS.md`.
+Final consolidated results: `docs/FINAL_TEST_RESULTS.md`.
 
-Current state — Phase 8 closure (2026-11-29) — implementation and final local verification; CI status is tracked by GitHub Actions for the closure commit: frontend lint, typecheck, `9` test files / `59` tests, build (non-fatal zod Rollup comment warnings and Vite chunk >500 kB warning) and `check:bundle` (3 files, Raw `625.8 KiB`, Gzip `185.0 KiB` vs `260 KiB` limit) passed; backend `python manage.py check` reported no issues, `python manage.py makemigrations --check --dry-run` reported no changes, and `pytest --cov=apps --cov-report=term-missing` passed `131` tests at `91%` coverage; E2E with `E2E_PYTHON=python` and `DJANGO_DEV_PORT=8001` passed `124` tests / `8` skipped (10.0m). Output: `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS`.
+Current state — UI/UX polish (`8ea1ba9`, 2026-11-29): CI run `46316946026` passed `frontend`, `backend`, `production` and `e2e`. Frontend lint/typecheck, `9` test files / `59` tests, build and `check:bundle` were green; backend remained at `131` tests / `91%` coverage; E2E passed `124` tests / `8` skipped (4m47s). Post-redesign local bundle observation was `642.0 KiB` Raw / `188.4 KiB` Gzip vs `260 KiB` limit. The 17-route axe matrix passed in CI E2E across Chromium, Android and WebKit; targeted local dashboard axe passed after the contrast fixes. A repeated local WebKit registration attempt was throttled by the backend, but that test passed earlier locally and in clean CI.
 
-Historical P0 closure verification at `73819fa`: frontend `40` Vitest tests, backend `88` pytest tests at `90%` coverage, Playwright `100` passed / `2` skipped, and CI run `46273766733` green across all four jobs. Runs `46266692336`, `46268432060`, `46273766733` and `46275437264` are valid only for their commits; CI status for the closure commit is tracked by GitHub Actions.
+Phase 8 closure baseline (2026-11-29) — implementation and final local verification: frontend lint/typecheck, `9` test files / `59` tests, build and `check:bundle` (3 files, Raw `625.8 KiB`, Gzip `185.0 KiB` vs `260 KiB` limit) passed; backend `python manage.py check` reported no issues, `python manage.py makemigrations --check --dry-run` reported no changes, and `pytest --cov=apps --cov-report=term-missing` passed `131` tests at `91%` coverage; E2E with `E2E_PYTHON=python` and `DJANGO_DEV_PORT=8001` passed `124` tests / `8` skipped (10.0m). Output: `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS`.
+
+Historical P0 closure verification at `73819fa`: frontend `40` Vitest tests, backend `88` pytest tests at `90%` coverage, Playwright `100` passed / `2` skipped, and CI run `46273766733` green across all four jobs. Runs `46266692336`, `46268432060`, `46273766733` and `46275437264` are valid only for their commits.
 
 Phase 5 offline-first baseline:
 
@@ -126,9 +128,40 @@ python -m pytest --cov=apps
 - CI adds a `production` job that validates `docker-compose.production.yml` and builds both production images.
 - No production deployment is claimed; HTTPS, auth, database connectivity, health, PWA install, offline sync and backup checks must be repeated on the actual VPS.
 
+## UI/UX polish verification — 2026-11-29
+
+### Scope
+
+Commit `8ea1ba9` added the ledger-grade design system, shared shell/navigation/auth/onboarding components, dashboard hero, skip links, focus rings, `aria-current` navigation, screen-reader-safe sync status and WCAG contrast fixes. Backend, sync protocol and security controls were unchanged.
+
+### Commands
+
+From `frontend`:
+
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run check:bundle
+npm run test:a11y -- --project=chromium --grep "app/dashboard"
+npm run test:e2e
+```
+
+### Current evidence
+
+- Local `npm run lint` and `npm run typecheck` passed after the final contrast and label fixes.
+- Local `npm test` passed `9` test files / `59` tests.
+- Targeted local axe run passed for `/app/dashboard`; the full 17-route axe matrix passed across all three projects in CI.
+- CI run `46316946026` passed all four jobs; E2E completed in 4m47s with `124` passed / `8` skipped.
+- Post-redesign local bundle check observed `642.0 KiB` Raw / `188.4 KiB` Gzip vs `260 KiB` limit; CI `check:bundle` passed.
+- A repeated local WebKit registration attempt failed only because the backend throttled registration (`Request was throttled. Expected available in 2401 seconds.`); that test passed earlier locally and in clean CI.
+
+Not executed: manual keyboard/screen-reader/zoom audit, physical-device checks, Lighthouse/production-like profiling, real deployment/restore evidence and billing integration.
+
 ## Phase 8 closure verification — 2026-11-29
 
-Final local verification for Phase 8 closure; CI status is tracked by GitHub Actions for the closure commit.
+Final local verification for the Phase 8 closure baseline; current UI/UX polish results are recorded above and current CI status is run `46316946026` for `8ea1ba9`.
 
 ### Commands
 
@@ -163,7 +196,7 @@ pytest --cov=apps --cov-report=term-missing
 - Backend: `131` passed, `91%` coverage.
 - Playwright E2E: `124` passed, `8` skipped (10.0m); output at `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS`.
 - E2E fixes after the previous failed run: legal pages render a `<main>` landmark, fixing `/terms` and `/privacy` axe timeouts; sale specs select products by option value after the label-format change, fixing sale/credit/offline/sync journey timeouts.
-- `git diff --check` was previously clean apart from LF→CRLF warnings; not re-run for docs.
+- `git diff --check` was clean apart from LF→CRLF warnings for this docs pass.
 
 Not executed: real VPS deployment/HTTPS/auth/PWA/offline checks, real backup restore drill and RPO/RTO approval, physical-device checks, manual accessibility audit, Lighthouse/production-like profiling and real billing integration. These are accepted risks for repository closure, not verified evidence.
 

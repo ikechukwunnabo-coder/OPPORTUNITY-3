@@ -2,8 +2,8 @@
 
 Date: 2026-11-29
 Original audit commit: `2086ab3`
-Updated evidence commit: `73819fa`
-Current state: Phase 8 closure (2026-11-29) — implementation and final local verification; CI status is tracked by GitHub Actions for the closure commit.
+Updated evidence commit: `8ea1ba9`
+Current state: UI/UX polish (2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
 
 Items marked **P0** are pre-launch blockers and are not optional post-launch polish. Items marked **P1/P2** are recommended after a controlled pilot or general availability.
 
@@ -23,8 +23,9 @@ Closed in Phase 8 closure and locally verified (frontend `9` files / `59` tests;
 2. **INV-02 / offline UX**: stock snapshot version/freshness metadata, local shadow stock, oversell guard, stale-sale conflicts and conflict UI; PWA manifest, sw v2, offline page and icons; touch targets/focus states, dashboard shortcuts, offline expense queue and expenses in reports.
 3. **SUB-01 / SUB-02**: seeded plans, finite trial expiry, subscription status endpoint, server-side entitlement enforcement and minimal plan UI. Billing/payment-provider integration is NOT implemented and remains an accepted scope limitation.
 4. **LEGAL-01**: Terms/Privacy pages, registration consent timestamps, privacy export/anonymise endpoints and settings UI.
-5. **OPS / DEP / UX-04**: Compose log rotation, alert and smoke scripts, backup checksum/integrity verification, restore preflight/dry-run, large-data seed command, expanded perf spec and bundle-size gate (`625.8 KiB` Raw / `185.0 KiB` Gzip vs `260 KiB` limit).
+5. **OPS / DEP / UX-04**: Compose log rotation, alert and smoke scripts, backup checksum/integrity verification, restore preflight/dry-run, large-data seed command, expanded perf spec and bundle-size gate (Phase 8 baseline `625.8 KiB` Raw / `185.0 KiB` Gzip; current UI polish observation `642.0 KiB` Raw / `188.4 KiB` Gzip vs `260 KiB` limit).
 6. **SYNC-02**: `MAX_SYNC_ATTEMPTS = 5`, startup recovery resets stale `syncing` operations to `pending` with a recovery message, operations at the retry limit are marked `failed` with an explicit message, `queueRetry()` resets `attempts` to `0`, and two regression tests cover recovery/retry and the retry limit.
+7. **UX-05 / UI-UX polish at `8ea1ba9`**: ledger-grade navy/ivory/gold console design, Inter tabular figures, shared shell/navigation/auth/onboarding components, dashboard hero, skip links, focus rings and contrast fixes; automated axe coverage green on 17 routes across all three projects. Manual visual/device sign-off remains external.
 
 Still open before a full production launch (external/manual, NOT executed; accepted risks for repository closure):
 
@@ -41,7 +42,7 @@ Still open before a full production launch (external/manual, NOT executed; accep
 1. Migrate access tokens from `localStorage` to httpOnly, Secure, SameSite cookies where practical.
 2. Expand axe coverage to remaining auth/onboarding/detail/edit/customer-profile routes and complete the manual keyboard/screen-reader/zoom audit.
 3. Measure Lighthouse/Core Web Vitals on emulated and real devices, using the large-data seed for list/report and sync throughput.
-4. Confirm CI scan artifact and bundle-gate status for the closure commit.
+4. Confirm CI scan artifact and bundle-gate status for the reviewed commit; current run `46316946026` passed for `8ea1ba9`.
 5. Verify Django admin/API docs flag controls and Redis throttle/lockout behaviour in the deployed environment.
 
 ## P2 — ongoing hardening

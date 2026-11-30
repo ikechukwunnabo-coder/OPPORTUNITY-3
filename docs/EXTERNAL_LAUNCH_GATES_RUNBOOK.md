@@ -1,11 +1,11 @@
 # External Launch Gates Runbook
 
 Date: 2026-11-29
-Application baseline: record the reviewed commit in Gate 0 before execution.
-CI baseline: Gate 0 must record the passing CI run for that commit before deployment.
+Application baseline: record the reviewed commit in Gate 0 before execution. Latest repository baseline available for review: `8ea1ba9` (UI/UX polish on top of Phase 8 closure).
+CI baseline: Gate 0 must record the passing CI run for that commit before deployment. Latest passing repository CI run: `46316946026` for `8ea1ba9`.
 Status: **NO-GO for full production launch until the gates below are executed with evidence or formally accepted in writing by the business owner.**
 
-This runbook closes the external parts of `DEP-01`, `DEP-02`, `UX-01`, `UX-02`, `UX-03`, `UX-04`, `OPS-01`, `SUB-01`, `LEGAL-01` and the commercial launch checklist. Repository-fixable Phase 8 work is closed and locally verified; this document does not claim that a real deployment, restore, device test, profiling run or billing integration has happened.
+This runbook closes the external parts of `DEP-01`, `DEP-02`, `UX-01`, `UX-02`, `UX-03`, `UX-04`, `OPS-01`, `SUB-01`, `LEGAL-01` and the commercial launch checklist. Repository-fixable Phase 8 work and the `8ea1ba9` UI/UX polish are closed and locally/CI verified; this document does not claim that a real deployment, restore, device test, manual accessibility audit, profiling run or billing integration has happened.
 
 ## Decision rules
 
@@ -436,6 +436,7 @@ Source docs: `docs/SYNC_PROTOCOL.md`, `docs/LAUNCH_CHECKLIST.md`, `docs/OUTSTAND
 Owner: accessibility QA
 Environment: desktop browser, Android Chrome, iPhone Safari
 Source docs: `docs/LAUNCH_CHECKLIST.md`, `MASTER_PROMPT.md:1241-1279`
+Repository baseline: `8ea1ba9` added skip links, `main id="main-content"` targets, gold focus outlines, `aria-current` navigation, screen-reader-safe sync status and WCAG contrast fixes. Automated axe passes on 17 routes across Chromium, Android and WebKit in CI run `46316946026`; this does not replace the manual checks below.
 
 ### Steps
 

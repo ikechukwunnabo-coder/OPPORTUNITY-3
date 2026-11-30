@@ -5,6 +5,7 @@
 | Vite 6.x | Compatible with Node 20.18.0; Vite 7 engine support was not assumed. |
 | React 18 | Stable and widely supported by the selected tooling. |
 | Tailwind CSS 3.x | Stable configuration model compatible with the project setup. |
+| Ledger-grade navy/ivory/gold design system with Inter tabular figures at `8ea1ba9` | Preserves finance-first hierarchy and accessibility contrast/focus requirements without switching to a generic template palette. |
 | Vitest 4.1.x | Compatible with Vite 6 and Node 20; replaces versions with known advisories. |
 | React Router 7.18.x | Compatible with React 18; replaces versions with known advisories. |
 | typescript-eslint pinned to 8.46.4 with a minimatch override | Avoids a transitive engine requirement above Node 20.18 and resolves audit findings. |

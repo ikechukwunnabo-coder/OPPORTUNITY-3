@@ -2,7 +2,7 @@
 
 Target architecture: modular monolith with offline-first PWA capabilities.
 
-- Frontend: React, TypeScript, Vite, Tailwind CSS.
+- Frontend: React, TypeScript, Vite, Tailwind CSS; shared ledger-grade design tokens, shell/navigation primitives and reusable UI components added at `8ea1ba9`.
 - Backend: Python, Django, Django REST Framework, PostgreSQL.
 - Offline: IndexedDB, Dexie.js, service worker, idempotent operation queue.
 - Infrastructure: Docker, Docker Compose, Nginx, Gunicorn, Redis or Celery where justified.

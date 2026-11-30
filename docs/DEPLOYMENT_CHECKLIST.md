@@ -2,29 +2,31 @@
 
 Date: 2026-11-29
 Original audit commit: `2086ab3`
-Updated evidence commit: `73819fa`
-Current state: Phase 8 closure (2026-11-29) — implementation and final local verification; CI status is tracked by GitHub Actions for the closure commit.
+Updated evidence commit: `8ea1ba9`
+Current state: UI/UX polish (2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
 Status: **NO-GO for production launch until external gates are executed or formally accepted**
 
-This checklist separates repository readiness from target-environment verification. A passing CI build is not a deployment. Historical CI runs (`46266692336`, `46268432060`, `46273766733`, `46275437264`) are valid only for their commits; CI status is tracked by GitHub Actions for the closure commit.
+This checklist separates repository readiness from target-environment verification. A passing CI build is not a deployment. The current commit-scoped CI run is `46316946026`; historical runs (`46266692336`, `46268432060`, `46273766733`, `46275437264`) are valid only for their commits.
 
 ## Repository checks
 
 | Item | Status | Evidence |
 |---|---|---|
-| Audited commit baseline | Historical only | `73819fa` evidence is commit-scoped; Phase 8 closure local verification is documented above |
-| CI green | Historical only | Run `46273766733`: backend, frontend, production, e2e all passed after P0 closure; CI status for the closure commit is tracked by GitHub Actions |
+| Current repository baseline | `8ea1ba9` | UI/UX polish commit pushed to `origin/develop`; Phase 8 closure baseline remains `73819fa` |
+| CI green | Current | Run `46316946026`: backend, frontend, production and e2e all passed for `8ea1ba9` |
 | Backend checks | Pass (local) | `python manage.py check`: no issues; `python manage.py makemigrations --check --dry-run`: no changes |
 | Backend tests/coverage | Pass (local) | `pytest --cov=apps --cov-report=term-missing`: `131` passed, `91%` coverage |
-| Frontend tests/build/bundle | Pass (local) | `npm test`: `9` files / `59` tests; lint/typecheck/build passed (non-fatal zod Rollup comments and Vite chunk >500 kB warning); `npm run check:bundle`: `3` files, Raw `625.8 KiB`, Gzip `185.0 KiB` vs `260 KiB` limit |
-| E2E | Pass (local) | `124` passed, `8` skipped (10.0m) with `E2E_PYTHON=python`, `DJANGO_DEV_PORT=8001`; output `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS` |
+| Frontend tests/build/bundle | Pass (local/CI) | `npm test`: `9` files / `59` tests; lint/typecheck/build passed (non-fatal zod Rollup comments and Vite chunk >500 kB warning); CI `check:bundle` green; post-redesign local observation `3` files, Raw `642.0 KiB`, Gzip `188.4 KiB` vs `260 KiB` limit |
+| Accessibility automation | Pass (CI) | axe matrix green on 17 routes across Chromium, Android and WebKit in CI E2E at `8ea1ba9`; manual audit remains external (`UX-03`) |
+| E2E | Pass (CI) | `124` passed, `8` skipped (4m47s) in CI run `46316946026`. Local Phase 8 baseline: `124` passed / `8` skipped (10.0m), output `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS`; later repeated local WebKit registration was throttled but passed in CI |
 | Compose config validation | Historical only | `.github/workflows/ci.yml:147-168`; local `config --quiet` at `73819fa` |
 | Production image builds | Historical only | CI production job at runs for earlier commits |
-| Shell script syntax/dry runs | Partial | `bash -n` historically; checksum/restore preflight, alert/smoke and backup dry-run steps configured in CI; CI status is tracked by GitHub Actions for the closure commit |
+| Shell script syntax/dry runs | Partial | `bash -n` historically; checksum/restore preflight, alert/smoke and backup dry-run steps configured in CI; current CI status is run `46316946026` for `8ea1ba9` |
 | Secrets excluded | Pass | `.gitignore:12-17`; only example env files tracked |
 | Health endpoint | Pass | `backend/config/urls.py:11-16`; `backend/config/test_health.py` |
 | Host-aware backend healthcheck | Pass (historical) | `docker-compose.production.yml`; rendered Host header `smartbiz.example.com` |
 | Phase 8 repository fixes | Pass (local) | SEC-02–SEC-13, INV-02, SYNC-02, SYNC-03, SUB-01/SUB-02, LEGAL-01 implemented; billing/provider integration excluded by scope |
+| UI/UX polish | Pass (local/CI) | `8ea1ba9` ledger-grade design system, shared shell/navigation/auth/onboarding, dashboard hero, skip links, focus rings and contrast fixes; no backend/sync/security behaviour change |
 
 ## Target environment checks
 
@@ -61,7 +63,7 @@ This checklist separates repository readiness from target-environment verificati
 3. `UX-01` / `UX-02` (High, external): PWA install and physical-device checks are outstanding.
 4. `OPS-01` (High, harness only): health alert/smoke scripts and log rotation exist in the repo; real alerting, aggregation and retention are not verified.
 5. Repository portions of `SUB-01`, `SUB-02` and `LEGAL-01` are closed and locally verified; real billing/payment-provider integration is not implemented and publication on the target environment is pending.
-6. Closed in `73819fa`: `SEC-01`, `INV-01`, `FIN-01`, `SYNC-01` and `FIN-02`. Closed in Phase 8 closure with local verification: `SEC-02`–`SEC-13`, `INV-02`, `SYNC-02`, `SYNC-03`, `SUB-01`, `SUB-02`, `LEGAL-01`. No application-code Phase 8 blocker remains.
+6. Closed in `73819fa`: `SEC-01`, `INV-01`, `FIN-01`, `SYNC-01` and `FIN-02`. Closed in Phase 8 closure with local verification: `SEC-02`–`SEC-13`, `INV-02`, `SYNC-02`, `SYNC-03`, `SUB-01`, `SUB-02`, `LEGAL-01`. Closed at `8ea1ba9`: `UX-05` UI/UX polish. No repository-fixable application blocker remains.
 
 ## Deployment command set
 
@@ -78,4 +80,4 @@ Do not run destructive restore commands without `CONFIRM_RESTORE=yes` and a veri
 
 ## Final deployment decision
 
-**NO-GO for full production launch.** Application-code Phase 8 gaps (including `SYNC-02`) are closed and locally verified; the deployment itself, its recovery path, real-device evidence, manual accessibility audit, profiling and billing integration are not verified and remain accepted risks unless formally accepted by the business owner.
+**NO-GO for full production launch.** Application-code Phase 8 gaps (including `SYNC-02`) and the `8ea1ba9` UI/UX polish are closed and locally/CI verified; the deployment itself, its recovery path, real-device evidence, manual accessibility audit, profiling and billing integration are not verified and remain accepted risks unless formally accepted by the business owner.
