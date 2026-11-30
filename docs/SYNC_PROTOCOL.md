@@ -2,7 +2,7 @@
 
 SMARTBIZ treats the server as the source of truth and the browser as a durable staging area. Offline records are never shown as server-confirmed and are never deleted automatically.
 
-Current state — UI/UX polish (`8ea1ba9`, 2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs: the UI/UX polish changed presentation and accessibility components only, so offline stock version/freshness metadata, local shadow stock, oversell guard, stale-sale conflict detection, conflict UI and `SYNC-02` startup recovery with bounded retries remain verified (frontend `9` files / `59` tests; CI E2E `124` passed / `8` skipped). The manual verification steps below remain NOT executed.
+Current state — per-business brand color settings (`c1757f2`, 2026-11-30) on top of UI/UX polish and Phase 8 closure; CI run `46380894935` passed all four jobs. The UI/UX polish and brand color changes did not alter the sync protocol, so offline stock version/freshness metadata, local shadow stock, oversell guard, stale-sale conflict detection, conflict UI and `SYNC-02` startup recovery with bounded retries remain verified (frontend `10` files / `63` tests; CI E2E `124` passed / `8` skipped). The manual verification steps below remain NOT executed.
 
 ## Local stores
 

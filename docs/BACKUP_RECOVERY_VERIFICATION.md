@@ -2,8 +2,8 @@
 
 Date: 2026-11-29
 Original audit commit: `2086ab3`
-Updated evidence commit: `8ea1ba9`
-Current state: UI/UX polish (2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
+Updated evidence commit: `c1757f2`
+Current state: per-business brand color settings (2026-11-30) on top of UI/UX polish and Phase 8 closure; CI run `46380894935` passed all four jobs for `c1757f2`.
 Status: **Not verified for real backup/restore**
 
 SMARTBIZ has backup and restore tooling, but no real backup integrity check or restore drill has been executed from this workspace. The UI/UX polish commit did not change backup/restore scripts. The scripts are prepared and locally dry-run, not operationally proven. Historical evidence remains scoped to its commits.
@@ -17,7 +17,7 @@ SMARTBIZ has backup and restore tooling, but no real backup integrity check or r
 | Restore script | `scripts/restore.sh` requires `CONFIRM_RESTORE=yes`, verifies the backup first, supports `--dry-run` preflight, stops app services, runs `pg_restore --clean --if-exists --no-owner --exit-on-error`, restarts and waits for health. | Implemented |
 | Deploy-time backup | `scripts/deploy.sh:11` runs backup before build/up. | Implemented |
 | Backup docs | `docs/DISASTER_RECOVERY.md:1-97` documents backup, restore and incident procedure. | Implemented |
-| Shell syntax | `bash -n` passed for all shell scripts historically; CI script dry runs are configured and current CI status is run `46316946026` for `8ea1ba9`. | Verified historically |
+| Shell syntax | `bash -n` passed for all shell scripts historically; CI script dry runs are configured and current CI status is run `46380894935` for `c1757f2`. | Verified historically |
 | Secret exclusion | `.gitignore:12-17` excludes backups and real env files. | Verified |
 
 ## Verification matrix

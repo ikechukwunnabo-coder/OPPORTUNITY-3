@@ -2,13 +2,13 @@
 
 Audit date: 2026-11-29
 Original audited commit: `2086ab3`
-Updated evidence commit: `8ea1ba9`
-Current state: UI/UX polish (2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
+Updated evidence commit: `c1757f2`
+Current state: per-business brand color settings (2026-11-30) on top of UI/UX polish and Phase 8 closure; CI run `46380894935` passed all four jobs for `c1757f2`.
 Scope: authentication, authorisation, business isolation, application security, transport/deployment security controls. This is a point-in-time source and local-evidence review, not a penetration test and not a claim that SMARTBIZ is completely secure.
 
 ## Decision
 
-**Conditional: application-code Phase 8 gaps and UI/UX polish are closed and locally/CI verified; full production launch remains gated on externally executed deployment/restore/device evidence unless formally accepted.** No Critical application-code exploit was confirmed; `SEC-01` was fixed and retested in `73819fa`, and `SEC-02`–`SEC-13` plus `SYNC-02` are closed with local test evidence. UI/UX polish at `8ea1ba9` changed presentation and accessibility components only; authentication, authorisation, business isolation, token storage, CSP configuration and offline-store clearing are unchanged. Dynamic exploitation, real VPS TLS/firewall behaviour and SMTP delivery were not performed. Current CI evidence is run `46316946026`; historical runs `46266692336`, `46268432060`, `46273766733` and `46275437264` are valid only for their commits.
+**Conditional: application-code Phase 8 gaps, UI/UX polish and per-business brand color settings are closed and locally/CI verified; full production launch remains gated on externally executed deployment/restore/device evidence unless formally accepted.** No Critical application-code exploit was confirmed; `SEC-01` was fixed and retested in `73819fa`, and `SEC-02`–`SEC-13` plus `SYNC-02` are closed with local test evidence. UI/UX polish at `8ea1ba9` changed presentation and accessibility components; brand color settings at `c1757f2` added validated per-business color persistence and runtime CSS tokens available to all businesses. Authentication, authorisation, business isolation, token storage, CSP configuration and offline-store clearing are unchanged. Dynamic exploitation, real VPS TLS/firewall behaviour and SMTP delivery were not performed. Current CI evidence is run `46380894935`; historical runs `46266692336`, `46268432060`, `46273766733`, `46275437264`, `46316946026` and `46370013835` are valid only for their commits.
 
 ## Verified controls
 
@@ -39,13 +39,13 @@ Scope: authentication, authorisation, business isolation, application security, 
 | SEC-09 | Low | CSV formula injection via raw `reference` and `customer.name` values beginning with `=`, `+`, `-` or `@`. | `backend/apps/reports/views.py`; `backend/apps/reports/test_api.py:375` | Closed; locally verified |
 | SEC-10 | Low | Malformed `?business=` values could yield 500 on viewsets using plain `IsBusinessMember`. | `backend/apps/common/permissions.py`; `backend/apps/common/test_permissions.py` | Closed; locally verified |
 | SEC-11 | Low | Django admin was publicly proxied and OpenAPI/Swagger/Redoc were `AllowAny`. | `backend/config/urls.py:39-49`; `infrastructure/nginx/production.conf.template` | Closed; locally verified; runtime exposure external |
-| SEC-12 | Low | Static/dependency scan configuration existed but no standalone report artifact was committed. | `.github/workflows/ci.yml:77-91`; `frontend/package.json:18` | Configured; current CI run `46316946026` green |
+| SEC-12 | Low | Static/dependency scan configuration existed but no standalone report artifact was committed. | `.github/workflows/ci.yml:77-91`; `frontend/package.json:18` | Configured; current CI run `46380894935` green |
 | SEC-13 | Low | Business/settings PATCH logged raw `request.data`; no auth-failure audit events; `X-Forwarded-For` was used unvalidated; JSON formatter emitted tracebacks. | `backend/apps/common/services.py`; `backend/config/log_formatters.py`; `backend/apps/businesses/views.py` | Closed; locally verified |
 
 ## Explicit status separation
 
 - **Verified locally for Phase 8 closure:** SEC-02–SEC-13 and SYNC-02 source/test/config controls, tracked secret hygiene, local security tests, and the `131` backend / `59` frontend unit results. SEC-01 regression coverage was verified earlier at `73819fa`.
-- **Verified at UI/UX polish commit `8ea1ba9`:** frontend lint/typecheck, `9` files / `59` tests, build and `check:bundle` passed locally/CI; automated axe passed on 17 routes across Chromium, Android and WebKit; CI run `46316946026` passed all four jobs with `124` E2E passed / `8` skipped.
+- **Verified at brand color settings commit `c1757f2`:** frontend lint/typecheck, `10` files / `63` tests, coverage, build and `check:bundle` passed locally/CI; automated axe passed on 17 routes across Chromium, Android and WebKit; backend checks and `132` tests / `91%` coverage passed; CI run `46380894935` passed all four jobs with `124` E2E passed / `8` skipped. UI/UX polish at `8ea1ba9` was verified by historical run `46316946026`.
 - **Historical CI only:** scan/test success in runs `46266692336` and `46273766733`, with `46268432060` and `46275437264` also commit-scoped.
 - **Assumed, not verified:** production values from `.env.production.example` and Nginx/Django templates are applied on the real VPS.
 - **NOT executed:** dynamic exploitation of the findings, real SMTP verification delivery, runtime effect of Redis throttles/lockout and CSP on the target environment, real TLS/firewall behaviour, production HTTPS/auth/PWA/offline checks, backup restoration/RPO/RTO, production log retention, real-device and manual accessibility checks, and production-like profiling.
@@ -59,5 +59,5 @@ SEC-01 is closed in `73819fa`, and SEC-02–SEC-13 plus SYNC-02 are closed with 
 3. Verify runtime Redis throttles/lockout, CSP and SMTP delivery in the deployed environment.
 4. Complete physical-device checks, manual accessibility audit and Lighthouse/production-like profiling.
 5. Provide real billing/payment-provider integration or formally accept its absence as a scope limitation.
-6. Confirm CI scan artifact and bundle-gate status for the reviewed commit; current repository baseline is `8ea1ba9` with CI run `46316946026` green, while target-environment runtime behaviour remains external.
+6. Confirm CI scan artifact and bundle-gate status for the reviewed commit; current repository baseline is `c1757f2` with CI run `46380894935` green, while target-environment runtime behaviour remains external.
 7. Accept the remaining `localStorage` token residual risk.

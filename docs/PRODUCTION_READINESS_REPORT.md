@@ -2,9 +2,9 @@
 
 Audit date: 2026-11-29
 Original audited commit: `2086ab3`
-Updated evidence commit: `8ea1ba9` (`develop`, pushed to `origin/develop`)
-Current state: UI/UX polish (2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
-Current CI evidence: run `46316946026` passed for `8ea1ba9`. Historical CI evidence: runs `46266692336`, `46268432060`, `46273766733` and `46275437264` completed successfully for the commits that produced them.
+Updated evidence commit: `c1757f2` (`develop`, pushed to `origin/develop`)
+Current state: per-business brand color settings (2026-11-30) on top of UI/UX polish and Phase 8 closure; CI run `46380894935` passed all four jobs for `c1757f2`.
+Current CI evidence: run `46380894935` passed for `c1757f2`. Historical CI evidence: runs `46266692336`, `46268432060`, `46273766733`, `46275437264`, `46316946026` and `46370013835` completed successfully for the commits that produced them.
 
 ## Final decision
 
@@ -14,7 +14,16 @@ SMARTBIZ has strong automated regression coverage and a validated production con
 
 This is not a claim that the application is insecure by design; it is a statement that required launch evidence is absent or unverified. The UI/UX polish commit `8ea1ba9` improves the application shell, navigation, shared components and accessibility baseline without changing the external launch gates.
 
-## Current state — UI/UX polish (`8ea1ba9`, 2026-11-29)
+## Current state — per-business brand color settings (`c1757f2`, 2026-11-30)
+
+- Access: primary and accent color settings are available to all businesses; no paywall or subscription gating was added.
+- Storage/validation: `BusinessSettings` persists uppercase hex values with backend contrast and distinction validation and a new migration `0004_businesssettings_brand_accent_color_and_more.py`.
+- Runtime theming: CSS variables and Tailwind semantic aliases apply per signed-in business, with derived contrast-safe foregrounds and accent variants; cached colors are applied before the settings request resolves and reset on logout.
+- UI: a “Brand appearance” card on the existing settings screen provides native color pickers, hex inputs, live preview, save and reset actions; no new route was added.
+- Verification: CI run `46380894935` passed `frontend`, `backend`, `production` and `e2e`; frontend `10` test files / `63` tests and local coverage `59.89%` statements / `53.9%` branches / `51.82%` functions / `62.55%` lines; local bundle `651.6 KiB` Raw / `190.7 KiB` Gzip vs `260 KiB` limit; backend `132` tests / `91%` coverage; E2E `124` passed / `8` skipped.
+- Unchanged: authentication, authorisation, business isolation, sync protocol, security controls, billing scope and all external launch gates.
+
+## Prior state — UI/UX polish (`8ea1ba9`, 2026-11-29)
 
 - Design direction: ledger-grade financial console using the approved navy/ivory/gold tokens, Inter with tabular figures, restrained motion and stronger hierarchy; no generic template palette change.
 - Implemented: shared `BrandMark`/`AuthShell`, navy `Sidebar`/`BottomNav`/`AppShell`, dashboard hero with headline figures, onboarding shell and polished shared `Card`, `Button`, `FormField`, `DataTable`, `StateBlock`, `StatusPill`, `MiniBarChart`, `PageHeader`, `MetricCard`, `FormPage` and `FormErrorSummary` components.
@@ -61,7 +70,7 @@ These results are valid only for the commits that produced them; they are not ev
 | E2E | Local and CI Playwright runs: `100` passed, `2` skipped. Superseded locally by `124` passed / `8` skipped. | Historical |
 | Production config | `docker compose --env-file .env.production.example -f docker-compose.production.yml config --quiet` passed; both production images built in CI run `46273766733`. | Verified for that commit |
 | Health check | `/health/` verifies database connectivity and is tested in `backend/config/test_health.py`. | Verified |
-| Security scans | CI steps for `npm audit`, `pip-audit` and `bandit` passed in runs `46266692336` and `46273766733`; artifact uploads and `check:bundle` are configured. Current CI run `46316946026` also passed all four jobs for `8ea1ba9`. | Verified for those runs only |
+| Security scans | CI steps for `npm audit`, `pip-audit` and `bandit` passed in runs `46266692336` and `46273766733`; artifact uploads and `check:bundle` are configured. Current CI run `46380894935` also passed all four jobs for `c1757f2`. | Verified for those runs only |
 | Logging | JSON console logging configured in `backend/config/settings.py` and `backend/config/log_formatters.py`; recursive redaction, auth-failure events, trusted-proxy IP handling and Compose log rotation are implemented. | Verified locally |
 | TLS topology | Nginx TLS/security headers including CSP at `infrastructure/nginx/production.conf.template`; DB/backend have no published ports in `docker-compose.production.yml`. | Verified configuration only |
 
@@ -69,7 +78,7 @@ These results are valid only for the commits that produced them; they are not ev
 
 | Gate | Status | Evidence / reason |
 |---|---|---|
-| Functional completeness | Low risk (local/CI) | Core journeys and the exact Prompt 12 scenario are automated; expenses now appear in recent activity/reports (`SYNC-03` closed); CI E2E at `8ea1ba9` is green with `124` passed / `8` skipped. |
+| Functional completeness | Low risk (local/CI) | Core journeys and the exact Prompt 12 scenario are automated; expenses now appear in recent activity/reports (`SYNC-03` closed); current CI E2E at `c1757f2` is green with `124` passed / `8` skipped. |
 | Database integrity | Low risk | Product opening stock creates `InventoryMovement` records through `apply_movement()`. |
 | Financial accuracy | Low risk (local) | Prompt 12 figures are automated; sale payment validation locks the sale row and a DB constraint prevents `paid_amount > total_amount`. |
 | Inventory accuracy | Low risk (local) | Starting-stock ledger bypass closed; snapshot version/freshness metadata, local shadow stock and oversell guard implemented (`INV-02`). Real-device evidence external. |
@@ -86,7 +95,7 @@ These results are valid only for the commits that produced them; they are not ev
 | Backup and recovery | Critical (external) | Checksum/integrity verification and restore preflight/dry-run harnesses exist; no real backup integrity check, restore drill or RPO/RTO approval. |
 | Deployment configuration | Critical (external) | Compose/CI validation passed historically; actual VPS deployment, real secrets, TLS, firewall and HTTPS verification are unexecuted. |
 | Monitoring and logging | Medium risk | Compose log rotation plus alert/smoke scripts exist with dry runs; no real alerting, aggregation or retention service is verified. |
-| Documentation | Low risk | This package reconciles docs with Phase 8 closure and the `8ea1ba9` UI/UX polish, and separates local/CI evidence from external gates. |
+| Documentation | Low risk | This package reconciles docs with Phase 8 closure, the `8ea1ba9` UI/UX polish and the `c1757f2` brand color settings, and separates local/CI evidence from external gates. |
 | Subscription readiness | Medium risk | Seeded plans, finite trial expiry, status endpoint, server-side entitlement enforcement and minimal plan UI are implemented locally. Billing/payment-provider integration is an accepted scope limitation, not verified. |
 | Legal and privacy readiness | Medium risk | Terms/Privacy pages, consent timestamps, export/anonymise endpoints and settings UI are implemented; publication and legal sign-off on the target environment are external. |
 
@@ -128,7 +137,7 @@ Result: the full Prompt 12 journey is an executed automated backend test result.
 
 ## Reconsideration criteria
 
-P0 application closure is complete in `73819fa`, the Phase 8 application-code gaps (including `SYNC-02`) are closed and locally verified, and the UI/UX polish baseline is `8ea1ba9` with CI run `46316946026` green. Historical CI evidence remains scoped to its commits. The conditional decision may be revisited as a full production launch decision only after:
+P0 application closure is complete in `73819fa`, the Phase 8 application-code gaps (including `SYNC-02`) are closed and locally verified, and the current baseline is `c1757f2` with CI run `46380894935` green. Historical CI evidence remains scoped to its commits. The conditional decision may be revisited as a full production launch decision only after:
 
 - a production-like restore drill passes and RPO/RTO are agreed (currently NOT executed);
 - a real deployment passes HTTPS, auth, health, PWA, offline sync and backup checks (currently NOT executed);

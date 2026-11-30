@@ -2,18 +2,18 @@
 
 Date: 2026-11-29
 Original audit commit: `2086ab3`
-Updated evidence commit: `8ea1ba9`
-Current state: UI/UX polish (2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
+Updated evidence commit: `c1757f2`
+Current state: per-business brand color settings (2026-11-30) on top of UI/UX polish and Phase 8 closure; CI run `46380894935` passed all four jobs for `c1757f2`.
 Source: `MASTER_PROMPT.md:1241-1279`
 Status: **Conditional — application-code Phase 8 gaps and UI/UX polish closed and locally/CI verified; full production launch gated on external evidence unless formally accepted**
 
-Legend: Pass = verified locally or in current CI; Partial = repository implementation with external verification outstanding; Fail/Pending = not executed or not satisfied. Historical CI runs are valid only for their commits; the current commit-scoped CI run is `46316946026`.
+Legend: Pass = verified locally or in current CI; Partial = repository implementation with external verification outstanding; Fail/Pending = not executed or not satisfied. Historical CI runs are valid only for their commits; the current commit-scoped CI run is `46380894935`.
 
 ## Application
 
 | Item | Status | Evidence / gap |
 |---|---|---|
-| All core modules work correctly | Pass (local/CI) | Core journeys pass E2E (`124` passed / `8` skipped in CI at `8ea1ba9`); exact Prompt 12 scenario is automated in `backend/apps/reports/test_prompt12_scenario.py`. |
+| All core modules work correctly | Pass (local/CI) | Core journeys pass E2E (`124` passed / `8` skipped in current CI at `c1757f2`); exact Prompt 12 scenario is automated in `backend/apps/reports/test_prompt12_scenario.py`. |
 | All forms have proper validation | Pass (local) | Password validators are enforced in registration/reset (`SEC-03` closed); malformed business IDs validated (`SEC-10` closed). |
 | All buttons perform intended actions | Pass (local) | Frontend `9` files / `59` tests and E2E cover key actions; skips are documented in `docs/FINAL_TEST_RESULTS.md`. |
 | Mobile and desktop interfaces tested | Partial | Ledger-grade shell/navigation redesign, Pixel 7/iPhone 13 emulation and E2E axe matrix passed; physical devices NOT executed (`UX-02`). |
@@ -65,4 +65,4 @@ Legend: Pass = verified locally or in current CI; Partial = repository implement
 
 ## Final launch decision
 
-**Conditional: application-code Phase 8 gaps and UI/UX polish are closed and locally/CI verified; full production launch remains gated on externally executed deployment/restore/device evidence unless formally accepted.** P0 application blockers `SEC-01`, `INV-01`, `FIN-01`, `SYNC-01` and `FIN-02` were closed in `73819fa`; `SEC-02`–`SEC-13`, `INV-02`, `SYNC-02`, `SYNC-03`, `SUB-01`, `SUB-02` and `LEGAL-01` are closed with local evidence of `131` backend tests / `91%`. UI/UX polish at `8ea1ba9` added the ledger-grade design system and accessibility improvements; CI run `46316946026` passed all four jobs with `9` frontend test files / `59` tests and `124` E2E passed / `8` skipped. A controlled pilot should not accept real customer financial data until `DEP-01`, `DEP-02`, `UX-01`, `UX-02`, `OPS-01`, real-device/manual accessibility/profiling and billing gaps are executed or formally accepted.
+**Conditional: application-code Phase 8 gaps, UI/UX polish and per-business brand color settings are closed and locally/CI verified; full production launch remains gated on externally executed deployment/restore/device evidence unless formally accepted.** P0 application blockers `SEC-01`, `INV-01`, `FIN-01`, `SYNC-01` and `FIN-02` were closed in `73819fa`; `SEC-02`–`SEC-13`, `INV-02`, `SYNC-02`, `SYNC-03`, `SUB-01`, `SUB-02` and `LEGAL-01` are closed with local evidence. UI/UX polish at `8ea1ba9` added the ledger-grade design system and accessibility improvements; brand color settings at `c1757f2` added validated per-business primary/accent colors for all businesses. Current CI run `46380894935` passed all four jobs with `10` frontend test files / `63` tests, `132` backend tests / `91%` coverage and `124` E2E passed / `8` skipped. A controlled pilot should not accept real customer financial data until `DEP-01`, `DEP-02`, `UX-01`, `UX-02`, `OPS-01`, real-device/manual accessibility/profiling and billing gaps are executed or formally accepted.

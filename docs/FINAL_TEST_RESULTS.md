@@ -1,30 +1,30 @@
 # Final Test Results
 
-Compiled: 2026-11-29
+Compiled: 2026-11-30
 Original audited commit: `2086ab3`
-Updated evidence commit: `8ea1ba9`
-Current state: UI/UX polish (2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
+Updated evidence commit: `c1757f2`
+Current state: per-business brand color settings (2026-11-30) on top of UI/UX polish and Phase 8 closure; CI run `46380894935` passed all four jobs for `c1757f2`.
 
-These results combine local verification performed during Phase 7, the Phase 8 audit evidence, local/CI verification after P0 closure in `73819fa`, final Phase 8 closure verification, and UI/UX polish verification at `8ea1ba9`. No result below is inferred beyond the recorded evidence. Historical CI runs are valid only for their commits; the current commit-scoped CI run is `46316946026`.
+These results combine local verification performed during Phase 7, the Phase 8 audit evidence, local/CI verification after P0 closure in `73819fa`, final Phase 8 closure verification, UI/UX polish verification at `8ea1ba9`, and brand color settings verification at `c1757f2`. No result below is inferred beyond the recorded evidence. Historical CI runs are valid only for their commits; the current commit-scoped CI run is `46380894935`.
 
-## Current state — UI/UX polish verification (`8ea1ba9`, 2026-11-29)
+## Current state — brand color settings (`c1757f2`, 2026-11-30)
 
 | Area | Command / source | Result |
 |---|---|---|
-| Frontend lint/typecheck | From `frontend`: `npm run lint`, `npm run typecheck` | Passed after the final contrast and label fixes |
-| Frontend tests | From `frontend`: `npm test` | `9` test files / `59` tests passed |
-| Accessibility | CI E2E axe matrix; targeted local `npm run test:a11y -- --project=chromium --grep "app/dashboard"` | 17 routes across Chromium, Android and WebKit passed in CI; targeted dashboard axe passed locally after contrast fixes |
-| Frontend build/bundle | From `frontend`: `npm run build`, `npm run check:bundle` | CI green; post-redesign local observation `3` files, Raw `642.0 KiB`, Gzip `188.4 KiB` vs `260 KiB` limit |
-| Backend checks/tests | CI plus Phase 8 closure baseline | Unchanged: `131` passed, `91%` coverage; no migration changes |
-| E2E | CI run `46316946026` | `124` passed, `8` skipped (4m47s), all three projects green |
+| Frontend lint/typecheck | From `frontend`: `npm run lint`, `npm run typecheck` | Passed |
+| Frontend tests | From `frontend`: `npm test`, `npm run test:coverage` | `10` test files / `63` tests passed; `59.89%` statements, `53.9%` branches, `51.82%` functions, `62.55%` lines |
+| Accessibility | CI E2E axe matrix | 17 routes across Chromium, Android and WebKit passed in CI |
+| Frontend build/bundle | From `frontend`: `npm run build`, `npm run check:bundle` | CI green; local `3` files, Raw `651.6 KiB`, Gzip `190.7 KiB` vs `260 KiB` limit |
+| Backend checks/tests | From `backend`: `manage.py check`, `check --deploy`, `makemigrations --check --dry-run`, `pytest --cov=apps` | `132` passed, `91%` coverage; migration `0004_businesssettings_brand_accent_color_and_more.py` applied in CI |
+| E2E | CI run `46380894935` | `124` passed, `8` skipped (3.0m test time, 4m28s job), all three projects green |
 
-The UI/UX polish commit `8ea1ba9` added the ledger-grade design system, shared shell/navigation/auth/onboarding components, dashboard hero, skip links, focus rings, `aria-current` navigation, screen-reader-safe sync status and WCAG contrast fixes. It did not change backend behaviour, sync protocol, security controls or external launch gates.
+Commit `c1757f2` added per-business primary/accent color settings available to all businesses, runtime CSS-variable brand tokens with derived contrast-safe foregrounds, backend hex/contrast validation and a new settings card on the existing settings screen. It did not change authentication, authorisation, sync protocol, billing scope or external launch gates. The UI/UX polish baseline (`8ea1ba9`) and its axe matrix remain green in the current CI E2E run.
 
-Local E2E caveat: a repeated-run WebKit registration attempt failed only because the local backend throttled registration (`Request was throttled. Expected available in 2401 seconds.`). That test passed earlier locally and passed again in clean CI at `8ea1ba9`; CI is the authoritative current-commit E2E result.
+Local E2E caveat from the earlier UI/UX polish work: a repeated-run WebKit registration attempt failed only because the local backend throttled registration (`Request was throttled. Expected available in 2401 seconds.`). That test passed earlier locally and in clean CI; CI is the authoritative current-commit E2E result.
 
 ## Phase 8 closure baseline local verification (2026-11-29)
 
-These commands were final local verification for the Phase 8 closure baseline. Current UI/UX polish results are recorded above; current CI status is run `46316946026` for `8ea1ba9`.
+These commands were final local verification for the Phase 8 closure baseline. Current brand color settings results are recorded above; current CI status is run `46380894935` for `c1757f2`.
 
 | Area | Command | Result |
 |---|---|---|
@@ -42,16 +42,18 @@ Full E2E output: `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_22886
 
 Two E2E fixes followed the previous failed run: legal pages now render a `<main>` landmark, which fixed `/terms` and `/privacy` axe timeouts; sale E2E specs now select products by option value instead of the changed label format, which fixed sale/credit/offline/sync journey timeouts. `git diff --check` was clean apart from LF→CRLF warnings for this docs pass.
 
-## GitHub Actions — current UI polish run (`46316946026`)
+## GitHub Actions — current brand color settings run (`46380894935`)
 
-Trigger: push to `develop`; head `8ea1ba9`; conclusion: **success**.
+Trigger: push to `develop`; head `c1757f2`; conclusion: **success**.
 
 | Job | Result | Duration | Evidence |
 |---|---|---|---|
-| frontend | passed | 34s | `npm ci`, lint, typecheck, `9` files / `59` tests, coverage, build, `check:bundle`, `npm audit` |
-| backend | passed | 1m33s | Django checks, migration check, `131` tests / `91%`, `pip-audit`, `bandit` |
-| production | passed | 46s | Compose config validation, script dry runs and production image builds |
-| e2e | passed | 4m47s | Playwright install, `124` passed / `8` skipped, artifact upload |
+| frontend | passed | 31s | `npm ci`, lint, typecheck, `10` files / `63` tests, coverage, build, `check:bundle`, `npm audit` |
+| backend | passed | 1m33s | Django checks, migration check, `132` tests / `91%`, `pip-audit`, `bandit` |
+| production | passed | 47s | Compose config validation, script dry runs and production image builds |
+| e2e | passed | 4m28s | Playwright install, `124` passed / `8` skipped (3.0m test time), artifact upload |
+
+The prior UI/UX polish run `46316946026` passed all four jobs for `8ea1ba9` and the docs-only run `46370013835` passed all four jobs for `cb1b687`; both are historical commit-scoped evidence.
 
 Non-blocking annotations: GitHub reported Node.js 20 action deprecation warnings for actions forced to run on Node.js 24; all jobs still completed successfully.
 
@@ -70,7 +72,7 @@ Conclusion: **success**
 
 Original audit run: `46266692336` also completed successfully with the same four jobs. Historical runs `46268432060` and `46275437264` are likewise valid only for their commits.
 
-The CI workflow includes `npm run check:bundle`, `manage.py check --deploy`, scan report artifacts (`pip-audit.json`, `bandit.json`, JUnit, coverage) and script dry runs. Current CI status is run `46316946026` for `8ea1ba9`; the runs listed above remain scoped to historical commits.
+The CI workflow includes `npm run check:bundle`, `manage.py check --deploy`, scan report artifacts (`pip-audit.json`, `bandit.json`, JUnit, coverage) and script dry runs. Current CI status is run `46380894935` for `c1757f2`; the runs listed above remain scoped to historical commits.
 
 Non-blocking annotations: GitHub reported Node.js 20 action deprecation warnings for `actions/checkout@v4`, `actions/setup-node@v4`, `actions/setup-python@v5` and `actions/upload-artifact@v4`; the jobs still completed successfully.
 
@@ -142,10 +144,10 @@ Results:
 - Manual keyboard/screen-reader/zoom accessibility audit.
 - Lighthouse, throttled or production-like performance profiling; large-dataset rendering measurements.
 - Real billing/payment-provider integration (accepted scope limitation).
-- CI run evidence for the scan-artifact, `check:bundle` and script dry-run steps is not reproduced here; current CI status is run `46316946026` for `8ea1ba9`.
+- CI run evidence for the scan-artifact, `check:bundle` and script dry-run steps is not reproduced here; current CI status is run `46380894935` for `c1757f2`.
 - Dynamic exploitation of security findings in `docs/FINAL_SECURITY_AUDIT.md`.
 - Local `bandit`, `pip-audit` and `safety` runs; historical CI covered `pip-audit` and `bandit`.
 
 ## Interpretation
 
-Automated regression coverage is strong: all five P0 fixes are verified at `73819fa`, the Phase 8 application-code closure is verified locally with `131` backend tests at `91%`, `9` frontend test files / `59` tests (including the two `SYNC-02` regression tests), and the UI/UX polish baseline `8ea1ba9` is green in CI with `124` E2E passed / `8` skipped. Green local and CI tests do not close the Critical external gates such as production deployment verification, backup restoration and real-device PWA checks. See `docs/PRODUCTION_READINESS_REPORT.md` for the conditional release decision.
+Automated regression coverage is strong: all five P0 fixes are verified at `73819fa`, the Phase 8 application-code closure is verified locally with `131` backend tests at `91%`, `9` frontend test files / `59` tests (including the two `SYNC-02` regression tests), and the current `c1757f2` baseline is green in CI with `10` frontend test files / `63` tests, `132` backend tests / `91%` coverage and `124` E2E passed / `8` skipped. Green local and CI tests do not close the Critical external gates such as production deployment verification, backup restoration and real-device PWA checks. See `docs/PRODUCTION_READINESS_REPORT.md` for the conditional release decision.

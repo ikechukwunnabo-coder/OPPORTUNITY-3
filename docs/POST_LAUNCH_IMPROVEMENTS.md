@@ -2,8 +2,8 @@
 
 Date: 2026-11-29
 Original audit commit: `2086ab3`
-Updated evidence commit: `8ea1ba9`
-Current state: UI/UX polish (2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
+Updated evidence commit: `c1757f2`
+Current state: per-business brand color settings (2026-11-30) on top of UI/UX polish and Phase 8 closure; CI run `46380894935` passed all four jobs for `c1757f2`.
 
 Items marked **P0** are pre-launch blockers and are not optional post-launch polish. Items marked **P1/P2** are recommended after a controlled pilot or general availability.
 
@@ -17,7 +17,7 @@ Closed and verified in historical CI run `46273766733` (valid only for that comm
 4. **SYNC-01**: offline ACKs use canonical UUID/server IDs and rejected ACKs surface as conflicts.
 5. **FIN-02**: the exact Prompt 12 business scenario is automated and asserts all expected ₦ values, stock, profit, duplicate prevention and audit behaviour.
 
-Closed in Phase 8 closure and locally verified (frontend `9` files / `59` tests; backend `131` tests / `91%`; E2E `124` passed / `8` skipped):
+Closed in Phase 8 closure and locally verified (Phase 8 baseline: frontend `9` files / `59` tests; backend `131` tests / `91%`; E2E `124` passed / `8` skipped; current baseline at `c1757f2`: frontend `10` files / `63` tests; backend `132` tests / `91%`; E2E `124` passed / `8` skipped):
 
 1. **SEC-02–SEC-13**: role enforcement, password validation, verification email sending, offline cache clearing, Redis/shared cache and throttles/lockout, CSP, hashed reset tokens with fragment delivery, CSV formula neutralisation, malformed business-ID validation, admin/docs exposure controls, CI scan artifacts, recursive log sanitisation and trusted-proxy IP handling.
 2. **INV-02 / offline UX**: stock snapshot version/freshness metadata, local shadow stock, oversell guard, stale-sale conflicts and conflict UI; PWA manifest, sw v2, offline page and icons; touch targets/focus states, dashboard shortcuts, offline expense queue and expenses in reports.
@@ -26,6 +26,7 @@ Closed in Phase 8 closure and locally verified (frontend `9` files / `59` tests;
 5. **OPS / DEP / UX-04**: Compose log rotation, alert and smoke scripts, backup checksum/integrity verification, restore preflight/dry-run, large-data seed command, expanded perf spec and bundle-size gate (Phase 8 baseline `625.8 KiB` Raw / `185.0 KiB` Gzip; current UI polish observation `642.0 KiB` Raw / `188.4 KiB` Gzip vs `260 KiB` limit).
 6. **SYNC-02**: `MAX_SYNC_ATTEMPTS = 5`, startup recovery resets stale `syncing` operations to `pending` with a recovery message, operations at the retry limit are marked `failed` with an explicit message, `queueRetry()` resets `attempts` to `0`, and two regression tests cover recovery/retry and the retry limit.
 7. **UX-05 / UI-UX polish at `8ea1ba9`**: ledger-grade navy/ivory/gold console design, Inter tabular figures, shared shell/navigation/auth/onboarding components, dashboard hero, skip links, focus rings and contrast fixes; automated axe coverage green on 17 routes across all three projects. Manual visual/device sign-off remains external.
+8. **Brand color settings at `c1757f2`**: all businesses can set primary/accent colors with server-side validation, runtime CSS tokens and a settings-screen live preview; current CI run `46380894935` is green with `10` frontend test files / `63` tests and `132` backend tests / `91%` coverage.
 
 Still open before a full production launch (external/manual, NOT executed; accepted risks for repository closure):
 
@@ -42,7 +43,7 @@ Still open before a full production launch (external/manual, NOT executed; accep
 1. Migrate access tokens from `localStorage` to httpOnly, Secure, SameSite cookies where practical.
 2. Expand axe coverage to remaining auth/onboarding/detail/edit/customer-profile routes and complete the manual keyboard/screen-reader/zoom audit.
 3. Measure Lighthouse/Core Web Vitals on emulated and real devices, using the large-data seed for list/report and sync throughput.
-4. Confirm CI scan artifact and bundle-gate status for the reviewed commit; current run `46316946026` passed for `8ea1ba9`.
+4. Confirm CI scan artifact and bundle-gate status for the reviewed commit; current run `46380894935` passed for `c1757f2`.
 5. Verify Django admin/API docs flag controls and Redis throttle/lockout behaviour in the deployed environment.
 
 ## P2 — ongoing hardening

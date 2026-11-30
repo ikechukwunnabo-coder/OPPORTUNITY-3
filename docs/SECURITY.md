@@ -1,7 +1,7 @@
 # Security
 
 Phase 6 hardening summary — 2026-11-28. Final Phase 8 audit: `docs/FINAL_SECURITY_AUDIT.md`.
-Current state — UI/UX polish (`8ea1ba9`, 2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
+Current state — per-business brand color settings (`c1757f2`, 2026-11-30) on top of UI/UX polish and Phase 8 closure; CI run `46380894935` passed all four jobs for `c1757f2`.
 
 This is a point-in-time review, not a claim that the application is completely secure. Overall launch decision: `docs/PRODUCTION_READINESS_REPORT.md`.
 
@@ -35,15 +35,22 @@ This is a point-in-time review, not a claim that the application is completely s
 - Offline stores are cleared on logout, token expiry and user change; offline sales use stock snapshot version/freshness checks, local shadow stock, an oversell guard and stale-sale conflict UI.
 - `SYNC-02` is closed: `startSyncEngine()` calls `recoverStaleSyncingOperations()` at startup to reset stale `syncing` operations to `pending` with a recovery message; operations at or above `MAX_SYNC_ATTEMPTS = 5` are marked `failed` with an explicit message, `runSync()` stops at the limit, and `queueRetry()` resets `attempts` to `0`. Two local regression tests cover recovery/retry and the retry limit.
 - Consent timestamps, privacy export/anonymise endpoints and Terms/Privacy pages are implemented; subscription status and entitlement enforcement are server-side. Billing/provider integration remains an accepted scope limitation.
-- CI artifacts for JUnit, coverage, `pip-audit.json` and `bandit.json`, plus `check:bundle`, are configured; current CI status is tracked by run `46316946026` for `8ea1ba9`.
-- UI/UX polish at `8ea1ba9` did not change authentication, authorisation, business isolation, token storage, CSP configuration or offline-store clearing. No new inline styles were introduced; the existing CSP `style-src-attr 'unsafe-inline'` exception remains attributable to the onboarding progress bar and mini bar chart.
+- CI artifacts for JUnit, coverage, `pip-audit.json` and `bandit.json`, plus `check:bundle`, are configured; current CI status is tracked by run `46380894935` for `c1757f2`.
+- UI/UX polish at `8ea1ba9` and brand color settings at `c1757f2` did not change authentication, authorisation, business isolation, token storage, CSP configuration or offline-store clearing. Brand color settings use server-validated hex values and runtime CSS variables; the existing CSP `style-src-attr 'unsafe-inline'` exception remains attributable to the onboarding progress bar, mini bar chart and brand color preview.
+
+## Brand color settings evidence (`c1757f2`)
+
+- Frontend lint/typecheck, `10` test files / `63` tests, coverage, build and `check:bundle` passed; local bundle was `651.6 KiB` Raw / `190.7 KiB` Gzip vs `260 KiB` limit.
+- Automated axe coverage passed on 17 routes across Chromium, Android and WebKit in CI E2E.
+- CI run `46380894935` passed `frontend`, `backend`, `production` and `e2e`; E2E was `124` passed / `8` skipped (3.0m test time, 4m28s job).
+- Backend checks passed with `132` tests / `91%` coverage and one new settings migration; security controls are unchanged.
 
 ## UI/UX polish evidence (`8ea1ba9`)
 
 - Frontend lint/typecheck and `npm test` (`9` files / `59` tests) passed after the final contrast and label fixes.
 - Automated axe coverage passed on 17 routes across Chromium, Android and WebKit in CI E2E; targeted local dashboard axe also passed.
 - CI run `46316946026` passed `frontend`, `backend`, `production` and `e2e`; E2E was `124` passed / `8` skipped.
-- Backend security controls and test results are unchanged from Phase 8 closure (`131` passed, `91%` coverage).
+- Backend security controls and test results were unchanged from Phase 8 closure (`131` passed, `91%` coverage).
 
 ## Automated evidence
 
@@ -51,8 +58,8 @@ Final local verification after Phase 8 closure:
 
 - From `backend`: `python manage.py check` — no issues; `python manage.py makemigrations --check --dry-run` — no changes.
 - From `backend`: `pytest --cov=apps --cov-report=term-missing` — `131` passed, `91%` coverage.
-- From `frontend`: lint, typecheck, `npm test` (`9` files / `59` tests), build and CI `check:bundle` passed; post-redesign local bundle observation `642.0 KiB` Raw / `188.4 KiB` Gzip vs `260 KiB` limit.
-- Current CI E2E at `8ea1ba9`: `124` passed, `8` skipped (4m47s) in run `46316946026`. Phase 8 closure local E2E output: `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS`. A later repeated local WebKit registration attempt was throttled by the backend, but that test passed in clean CI.
+- From `frontend`: lint, typecheck, `npm test` (`10` files / `63` tests), coverage, build and CI `check:bundle` passed; local bundle observation `651.6 KiB` Raw / `190.7 KiB` Gzip vs `260 KiB` limit.
+- Current CI E2E at `c1757f2`: `124` passed, `8` skipped (3.0m test time, 4m28s job) in run `46380894935`. Earlier UI polish CI E2E at `8ea1ba9` was `124` passed / `8` skipped in run `46316946026`. Phase 8 closure local E2E output: `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS`. A later repeated local WebKit registration attempt was throttled by the backend, but that test passed in clean CI.
 - Historical CI runs `46266692336`, `46268432060`, `46273766733` and `46275437264` passed their configured jobs, but are valid only for their commits.
 
 ## Residual risks and accepted external gates
@@ -60,7 +67,7 @@ Final local verification after Phase 8 closure:
 - Auth tokens remain in browser `localStorage`; CSP is now a second layer but HttpOnly cookie auth would further reduce XSS exposure.
 - Production deployment is not executed here; real HTTPS, TLS, firewall, secrets handling, auth/PWA/offline behaviour, backup restoration, log retention and Docker hardening must be verified on the VPS.
 - TLS certificates and SMTP credentials must be provisioned on the VPS; only placeholders are committed in `.env.production.example`.
-- Dependency/static scan evidence is configured as CI artifacts; current CI run `46316946026` passed for `8ea1ba9`, and local `bandit`, `pip-audit` and `safety` runs were not performed.
+- Dependency/static scan evidence is configured as CI artifacts; current CI run `46380894935` passed for `c1757f2`, and local `bandit`, `pip-audit` and `safety` runs were not performed.
 - Real-device Android Chrome/iOS Safari checks, manual keyboard/screen-reader/zoom audit and Lighthouse/production-like profiling remain unexecuted.
 - Real billing/payment-provider integration is not implemented and is accepted as a scope limitation for repository closure.
 

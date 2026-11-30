@@ -2,9 +2,9 @@
 
 Final consolidated results: `docs/FINAL_TEST_RESULTS.md`.
 
-Current state — UI/UX polish (`8ea1ba9`, 2026-11-29): CI run `46316946026` passed `frontend`, `backend`, `production` and `e2e`. Frontend lint/typecheck, `9` test files / `59` tests, build and `check:bundle` were green; backend remained at `131` tests / `91%` coverage; E2E passed `124` tests / `8` skipped (4m47s). Post-redesign local bundle observation was `642.0 KiB` Raw / `188.4 KiB` Gzip vs `260 KiB` limit. The 17-route axe matrix passed in CI E2E across Chromium, Android and WebKit; targeted local dashboard axe passed after the contrast fixes. A repeated local WebKit registration attempt was throttled by the backend, but that test passed earlier locally and in clean CI.
+Current state — per-business brand color settings (`c1757f2`, 2026-11-30): CI run `46380894935` passed `frontend`, `backend`, `production` and `e2e`. Frontend lint/typecheck, `10` test files / `63` tests, coverage, build and `check:bundle` were green; local coverage was `59.89%` statements, `53.9%` branches, `51.82%` functions and `62.55%` lines. Local bundle was `3` files, Raw `651.6 KiB`, Gzip `190.7 KiB` vs `260 KiB` limit. Backend `check`, `check --deploy`, `makemigrations --check --dry-run`, `migrate --noinput` and `132` tests at `91%` coverage passed; E2E passed `124` tests / `8` skipped (3.0m test time, 4m28s job). The 17-route axe matrix passed in CI E2E across Chromium, Android and WebKit.
 
-Brand appearance feature verification: frontend lint/typecheck and `10` test files / `63` tests pass with brand token derivation/validation coverage; backend `manage.py check`, `makemigrations --check --dry-run` and the `businesses` app suite pass with brand color persistence/validation coverage. Full CI evidence is recorded after the feature is pushed.
+Prior UI/UX polish (`8ea1ba9`, 2026-11-29): CI run `46316946026` passed all four jobs with `9` test files / `59` tests, `131` backend tests / `91%` coverage and `124` E2E passed / `8` skipped (4m47s). Post-redesign local bundle was `642.0 KiB` Raw / `188.4 KiB` Gzip vs `260 KiB` limit. Targeted local dashboard axe passed after the contrast fixes. A repeated local WebKit registration attempt was throttled by the backend, but that test passed earlier locally and in clean CI.
 
 Phase 8 closure baseline (2026-11-29) — implementation and final local verification: frontend lint/typecheck, `9` test files / `59` tests, build and `check:bundle` (3 files, Raw `625.8 KiB`, Gzip `185.0 KiB` vs `260 KiB` limit) passed; backend `python manage.py check` reported no issues, `python manage.py makemigrations --check --dry-run` reported no changes, and `pytest --cov=apps --cov-report=term-missing` passed `131` tests at `91%` coverage; E2E with `E2E_PYTHON=python` and `DJANGO_DEV_PORT=8001` passed `124` tests / `8` skipped (10.0m). Output: `C:\Users\SOLUTION\.local\share\opencode\tool-output\tool_228862b150016E38yYlKatKjdS`.
 
@@ -163,7 +163,7 @@ Not executed: manual keyboard/screen-reader/zoom audit, physical-device checks, 
 
 ## Phase 8 closure verification — 2026-11-29
 
-Final local verification for the Phase 8 closure baseline; current UI/UX polish results are recorded above and current CI status is run `46316946026` for `8ea1ba9`.
+Final local verification for the Phase 8 closure baseline; current brand color settings results are recorded above and current CI status is run `46380894935` for `c1757f2`.
 
 ### Commands
 

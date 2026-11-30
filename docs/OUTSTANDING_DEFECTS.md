@@ -2,8 +2,8 @@
 
 Date: 2026-11-29
 Original audit commit: `2086ab3`
-Updated evidence commit: `8ea1ba9`
-Current state: UI/UX polish (2026-11-29) on top of Phase 8 closure; CI run `46316946026` passed all four jobs for `8ea1ba9`.
+Updated evidence commit: `c1757f2`
+Current state: per-business brand color settings (2026-11-30) on top of UI/UX polish and Phase 8 closure; CI run `46380894935` passed all four jobs for `c1757f2`.
 
 Severity reflects release risk, not just technical complexity. Statuses below were recorded at the updated evidence commit: “Open” meant no verified fix or evidence at that commit; “Fixed” means the fix was implemented, tested and green in CI run `46273766733`. Those run-based results are historical: runs `46266692336`, `46268432060`, `46273766733` and `46275437264` remain valid only for the commits that produced them. The current-state sections below record the later Phase 8 closure and UI/UX polish work.
 
@@ -29,7 +29,7 @@ Severity reflects release risk, not just technical complexity. Statuses below we
 | SEC-09 | Low | CSV export | Formula injection via raw `reference` and `customer.name`. | `backend/apps/reports/views.py`; `backend/apps/reports/test_api.py:375` | Closed — locally verified | Formula-leading CSV values are neutralised with a regression test. |
 | SEC-10 | Low | Input handling | Malformed `?business=` could yield 500 on unprotected viewsets. | `backend/apps/common/permissions.py`; `backend/apps/common/test_permissions.py` | Closed — locally verified | Business-ID parsing is normalised in the permission helper with validation tests. |
 | SEC-11 | Low | Attack surface | Admin proxied publicly; OpenAPI/Swagger/Redoc were `AllowAny`. | `backend/config/urls.py:39-49`; `infrastructure/nginx/production.conf.template` | Closed — locally verified | Admin and API docs are disabled in production unless explicitly enabled by flag; runtime exposure still needs VPS verification. |
-| SEC-12 | Low | Attack surface | Dependency/static scan configuration existed but no standalone report artifact was committed. | `.github/workflows/ci.yml:77-91`; `frontend/package.json:18` | Closed — current CI green | JUnit, coverage, `pip-audit.json` and `bandit.json` uploads plus `check:bundle` are configured; current CI status is run `46316946026` for `8ea1ba9`. |
+| SEC-12 | Low | Attack surface | Dependency/static scan configuration existed but no standalone report artifact was committed. | `.github/workflows/ci.yml:77-91`; `frontend/package.json:18` | Closed — current CI green | JUnit, coverage, `pip-audit.json` and `bandit.json` uploads plus `check:bundle` are configured; current CI status is run `46380894935` for `c1757f2`. |
 | SEC-13 | Low | Logging | Raw request data logged on business/settings PATCH; no auth-failure audit events; unvalidated forwarding IP. | `backend/apps/businesses/views.py`; `backend/apps/common/services.py`; `backend/config/log_formatters.py` | Closed — locally verified | Recursive redaction, auth-failure events and trusted-proxy IP handling are implemented and tested. |
 | UX-01 | High | PWA | Installability and actual install/home-screen launch are untested; no `beforeinstallprompt` UI. | `frontend/public/manifest.webmanifest`; `frontend/public/sw.js`; `frontend/public/offline.html`; `frontend/public/icons/` | Partial — repository assets complete, device install untested | Manifest, cache v2, offline page and icons are in place; real Android Chrome/iOS Safari install remains external. |
 | UX-02 | High | Mobile | Real-device checklist remains outstanding; only Pixel 7/iPhone 13 emulation passed. | `frontend/playwright.config.ts`; `docs/SYNC_PROTOCOL.md` | Open — external, not executed | Execute manual checklist on physical devices. |
@@ -42,18 +42,19 @@ Severity reflects release risk, not just technical complexity. Statuses below we
 | LEGAL-01 | High | Legal/privacy | No terms/privacy pages, consent capture, deletion/export workflow or legal-basis documentation. | `frontend/src/pages/legal/`; `backend/apps/accounts/urls.py:24-25`; `backend/apps/accounts/test_privacy.py` | Closed — locally verified; publication external | Terms/Privacy pages, registration consent timestamps, privacy export/anonymise endpoints and settings UI are implemented; publication and legal sign-off on retention/legal-basis text on the target VPS remain external. |
 | DOC-01 | Medium | Documentation | README claimed Phase 1 foundation only and API docs claimed session auth despite token-only API. | `README.md:7-9`; `docs/API.md:16`; `backend/config/settings.py:120-126` | Resolved in audit package | README and API docs corrected. |
 
-## Current state — UI/UX polish (`8ea1ba9`, 2026-11-29)
+## Current state — per-business brand color settings (`c1757f2`, 2026-11-30)
 
-- **Closed in repository and locally verified**: `UX-05` — ledger-grade navy/ivory/gold design system, Inter tabular figures, shared `BrandMark`/`AuthShell`/`AppShell`/`Sidebar`/`BottomNav`/`OnboardingShell`, dashboard hero, and polished shared UI/screen components.
-- **Automated accessibility improved**: skip links, `main id="main-content"` targets, gold focus outlines, `aria-current` navigation, screen-reader-safe sync label and contrast fixes; axe passes on 17 routes across Chromium, Android and WebKit in CI. The manual keyboard/screen-reader/zoom audit (`UX-03`) remains external.
-- **Unchanged**: backend behaviour, sync protocol, security controls and all external launch gates.
-- **Verification**: local lint/typecheck and `npm test` (`9` files / `59` tests) passed; CI run `46316946026` passed all four jobs with `124` E2E passed / `8` skipped. Post-redesign local bundle observation was `642.0 KiB` Raw / `188.4 KiB` Gzip vs `260 KiB` limit.
-- **Local E2E caveat**: one repeated WebKit registration attempt was throttled by the local backend (`Request was throttled. Expected available in 2401 seconds.`); the same test passed earlier locally and in clean CI.
+- **Closed in repository and locally/CI verified**: per-business primary/accent color settings available to all businesses, validated hex persistence, runtime CSS-variable brand tokens with derived contrast-safe foregrounds, and a settings card with native color pickers, hex inputs, live preview, save and reset actions.
+- **Automated accessibility preserved**: the 17-route axe matrix remains green across Chromium, Android and WebKit in current CI E2E. The manual keyboard/screen-reader/zoom audit (`UX-03`) remains external.
+- **Unchanged**: authentication, authorisation, business isolation, sync protocol, security controls, billing scope and all external launch gates.
+- **Verification**: local lint/typecheck, `10` test files / `63` tests, coverage, build and `check:bundle` passed; CI run `46380894935` passed all four jobs with `132` backend tests / `91%` coverage and `124` E2E passed / `8` skipped. Local bundle was `651.6 KiB` Raw / `190.7 KiB` Gzip vs `260 KiB` limit.
+- **Prior UI/UX polish**: `UX-05` was closed at `8ea1ba9`; that commit added the ledger-grade navy/ivory/gold design system, Inter tabular figures, shared shell components, skip links, focus rings and contrast fixes, with CI run `46316946026` green.
+- **Local E2E caveat**: one repeated WebKit registration attempt during earlier work was throttled by the local backend (`Request was throttled. Expected available in 2401 seconds.`); the same test passed earlier locally and in clean CI.
 - **Accepted risks, NOT verified evidence**: all previous external/manual gates remain outstanding.
 
 ## Phase 8 closure baseline (2026-11-29)
 
-The Phase 8 closure work is implemented and locally verified. These results are local evidence; the historical CI runs (`46266692336`, `46268432060`, `46273766733`, `46275437264`) remain valid only for their respective commits, and current CI status is run `46316946026` for `8ea1ba9`.
+The Phase 8 closure work is implemented and locally verified. These results are local evidence; the historical CI runs (`46266692336`, `46268432060`, `46273766733`, `46275437264`, `46316946026`, `46370013835`) remain valid only for their respective commits, and current CI status is run `46380894935` for `c1757f2`.
 
 - **Closed in repository and locally verified**: `SEC-02`–`SEC-13`, `INV-02`, `SYNC-02`, `SYNC-03`, `SUB-01`, `SUB-02`, `LEGAL-01`, plus the P0 fixes recorded at `73819fa` (`SEC-01`, `INV-01`, `FIN-01`, `FIN-02`, `SYNC-01`).
 - **Repository harnesses present, external execution outstanding**: `DEP-01`, `DEP-02`, `OPS-01`, `UX-01`, `UX-03` (automated part), `UX-04`, `SEC-12` (config only).
