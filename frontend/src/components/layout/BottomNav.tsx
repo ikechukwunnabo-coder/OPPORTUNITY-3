@@ -47,7 +47,7 @@ export function BottomNav() {
           className="absolute inset-x-0 bottom-full max-h-[60vh] overflow-y-auto border-t border-white/10 bg-deep-navy p-4 shadow-lift"
         >
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-sm font-bold uppercase tracking-[0.12em] text-gold">More screens</p>
+            <p className="text-sm font-bold uppercase tracking-[0.12em] text-accent-on-dark">More screens</p>
             <button
               type="button"
               onClick={() => setMoreOpen(false)}
@@ -81,7 +81,7 @@ export function BottomNav() {
               key={item.path}
               to={item.path}
               className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
-                active ? 'text-gold' : 'text-white/75 hover:text-white'
+                active ? 'text-accent-on-dark' : 'text-white/75 hover:text-white'
               }`}
               aria-current={active ? 'page' : undefined}
             >
@@ -97,7 +97,7 @@ export function BottomNav() {
           aria-expanded={moreOpen}
           aria-controls="mobile-more-screens"
           className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
-            moreOpen ? 'text-gold' : 'text-white/75 hover:text-white'
+            moreOpen ? 'text-accent-on-dark' : 'text-white/75 hover:text-white'
           }`}
         >
           {moreOpen ? <span aria-hidden="true" className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-gold" /> : null}

@@ -3,10 +3,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: '#142B4A',
-        'deep-navy': '#0B1F36',
+        brand: 'rgb(var(--color-brand) / <alpha-value>)',
+        'brand-deep': 'rgb(var(--color-brand-deep) / <alpha-value>)',
+        accent: 'rgb(var(--color-accent) / <alpha-value>)',
+        'accent-on-dark': 'rgb(var(--color-accent-on-dark) / <alpha-value>)',
+        'accent-on-light': 'rgb(var(--color-accent-on-light) / <alpha-value>)',
+        'on-brand': 'rgb(var(--color-on-brand) / <alpha-value>)',
+        'on-accent': 'rgb(var(--color-on-accent) / <alpha-value>)',
+        navy: 'rgb(var(--color-brand) / <alpha-value>)',
+        'deep-navy': 'rgb(var(--color-brand-deep) / <alpha-value>)',
         ivory: '#F8F5EE',
-        gold: '#C9A45C',
+        gold: 'rgb(var(--color-accent) / <alpha-value>)',
         white: '#FFFFFF',
         success: '#16834A',
         warning: '#D99A26',

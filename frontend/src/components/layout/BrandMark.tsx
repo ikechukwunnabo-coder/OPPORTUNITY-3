@@ -9,11 +9,11 @@ type BrandMarkProps = {
 export function BrandMark({ compact = false, inverse = false, className = '' }: BrandMarkProps) {
   return (
     <span
-      className={`inline-flex items-center gap-2 font-bold tracking-tight ${inverse ? 'text-white' : 'text-navy'} ${className}`}
+      className={`inline-flex items-center gap-2 font-bold tracking-tight ${inverse ? 'text-white' : 'text-brand'} ${className}`}
     >
       <span
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
-          inverse ? 'bg-gold text-deep-navy' : 'bg-navy text-white'
+          inverse ? 'bg-accent text-on-accent' : 'bg-brand text-on-brand'
         }`}
       >
         <Icon name="check" size={18} />

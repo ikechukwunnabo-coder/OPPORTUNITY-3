@@ -10,6 +10,13 @@
 @layer base {
   :root {
     color-scheme: light;
+    --color-brand: 20 43 74;
+    --color-brand-deep: 11 31 54;
+    --color-accent: 201 164 92;
+    --color-accent-on-dark: 201 164 92;
+    --color-accent-on-light: 129 105 59;
+    --color-on-brand: 255 255 255;
+    --color-on-accent: 11 31 54;
   }
 
   html {
@@ -19,7 +26,7 @@
 
   body {
     @apply bg-ivory font-sans text-deep-navy antialiased;
-    background-image: radial-gradient(circle at 12% -10%, rgba(201, 164, 92, 0.16), transparent 28rem);
+    background-image: radial-gradient(circle at 12% -10%, rgb(var(--color-accent) / 0.16), transparent 28rem);
   }
 
   h1,
@@ -38,7 +45,7 @@
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-navy ring-offset-2 ring-offset-ivory;
+    @apply outline-none ring-2 ring-brand-deep ring-offset-2 ring-offset-ivory;
   }
 
   ::selection {

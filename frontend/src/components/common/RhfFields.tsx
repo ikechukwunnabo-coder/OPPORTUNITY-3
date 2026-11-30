@@ -1,4 +1,5 @@
 import type { FieldErrors, FieldValues, Path, UseFormRegister } from 'react-hook-form'
+import { DEFAULT_BRAND_COLORS } from '../../lib/brandTheme'
 import { FormField, Input, Select, Textarea } from '../ui'
 
 type BaseProps<T extends FieldValues> = {
@@ -40,6 +41,66 @@ export function RhfInput<T extends FieldValues>({
         aria-describedby={error ? `${id}-error` : helper ? `${id}-helper` : undefined}
         {...register(name)}
       />
+    </FormField>
+  )
+}
+
+type ColorProps<T extends FieldValues> = BaseProps<T> & {
+  currentValue: string
+  onChange: (value: string) => void
+}
+
+export function RhfColorField<T extends FieldValues>({
+  name,
+  label,
+  register,
+  errors,
+  currentValue,
+  onChange,
+  helper,
+  required,
+}: ColorProps<T>) {
+  const error = errors[name]?.message
+  const id = String(name)
+  const textId = `${id}-hex`
+  const describedBy = error
+    ? `${id}-error`
+    : helper
+      ? `${id}-helper`
+      : undefined
+  const pickerValue = /^#[0-9a-fA-F]{6}$/.test(currentValue)
+    ? currentValue
+    : DEFAULT_BRAND_COLORS.brand_primary_color
+
+  return (
+    <FormField
+      id={id}
+      label={label}
+      error={error ? String(error) : undefined}
+      helper={helper}
+      required={required}
+    >
+      <div className="flex gap-2">
+        <input
+          id={id}
+          type="color"
+          value={pickerValue}
+          onChange={(event) => onChange(event.target.value.toUpperCase())}
+          aria-label={`${label} picker`}
+          aria-describedby={describedBy}
+          className="h-11 w-14 shrink-0 cursor-pointer rounded-md border border-line bg-white p-1"
+        />
+        <Input
+          id={textId}
+          type="text"
+          placeholder="#142B4A"
+          aria-label={`${label} hex value`}
+          aria-invalid={Boolean(error)}
+          aria-describedby={describedBy}
+          {...register(name)}
+          className="numeric uppercase"
+        />
+      </div>
     </FormField>
   )
 }

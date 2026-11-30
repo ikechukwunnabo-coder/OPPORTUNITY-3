@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 
 from apps.common.models import BusinessModel, TimeStampedModel, UUIDModel
+from apps.common.services import DEFAULT_BRAND_ACCENT, DEFAULT_BRAND_PRIMARY
 
 
 class Business(UUIDModel, TimeStampedModel):
@@ -40,6 +41,8 @@ class BusinessSettings(BusinessModel):
     tax_rate = models.DecimalField(max_digits=5, decimal_places=2, default='0.00')
     receipt_footer = models.TextField(blank=True)
     invoice_prefix = models.CharField(max_length=12, default='INV')
+    brand_primary_color = models.CharField(max_length=7, default=DEFAULT_BRAND_PRIMARY)
+    brand_accent_color = models.CharField(max_length=7, default=DEFAULT_BRAND_ACCENT)
 
     def __str__(self):
         return f'Settings for {self.business.name}'

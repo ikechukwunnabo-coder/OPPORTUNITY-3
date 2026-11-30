@@ -143,7 +143,7 @@ export function DashboardScreen() {
         </div>
         <div className="relative flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-xl">
-            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-gold">
+            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-accent-on-dark">
               <span aria-hidden="true" className="h-px w-8 bg-gold" />
               Today at a glance
             </p>
@@ -169,7 +169,7 @@ export function DashboardScreen() {
             </div>
             <div className="col-span-2 sm:col-span-1">
               <dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/75">Money owed</dt>
-              <dd className="numeric mt-1.5 text-xl font-bold text-gold">
+              <dd className="numeric mt-1.5 text-xl font-bold text-accent-on-dark">
                 {dash ? formatMoney(dash.outstanding_customer_debt, currency) : '—'}
               </dd>
             </div>

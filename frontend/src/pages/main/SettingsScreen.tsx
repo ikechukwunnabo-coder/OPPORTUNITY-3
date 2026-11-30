@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
@@ -16,10 +17,17 @@ import {
   useUpdateBusinessSettings,
 } from '../../api/businesses'
 import { useAuth } from '../../auth/authContext'
-import { FormErrorSummary, QueryState, RhfInput, RhfSelect } from '../../components/common'
+import { FormErrorSummary, QueryState, RhfColorField, RhfInput, RhfSelect } from '../../components/common'
 import { PageHeader } from '../../components/screens'
 import { Button, Card, useToast } from '../../components/ui'
 import { clearSession } from '../../lib/apiClient'
+import {
+  cssVariablesFor,
+  DEFAULT_BRAND_COLORS,
+  deriveBrandTokens,
+  validateBrandColors,
+  type BrandColors,
+} from '../../lib/brandTheme'
 import { useOfflineSync } from '../../offline/offlineContext'
 import { getCachedBusiness } from '../../offline/store'
 import type { CachedBusiness } from '../../offline/types'
@@ -47,9 +55,25 @@ const profileSchema = z.object({
   phone: z.string().optional(),
 })
 
+const brandSchema = z
+  .object({
+    brand_primary_color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Enter a six-digit hex color.'),
+    brand_accent_color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Enter a six-digit hex color.'),
+  })
+  .superRefine((values, context) => {
+    const result = validateBrandColors(values)
+    if (result.valid) return
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['brand_primary_color'],
+      message: result.message ?? 'Choose readable brand colors.',
+    })
+  })
+
 type BusinessValues = z.infer<typeof businessSchema>
 type SettingsValues = z.infer<typeof settingsSchema>
 type ProfileValues = z.infer<typeof profileSchema>
+type BrandValues = z.infer<typeof brandSchema>
 
 const currencyOptions = [
   { value: 'NGN', label: 'NGN - Nigerian Naira' },
@@ -61,6 +85,36 @@ const timezoneOptions = [
   { value: 'Africa/Abidjan', label: 'Africa/Abidjan' },
   { value: 'UTC', label: 'UTC' },
 ]
+
+function BrandPreview({ colors }: { colors: BrandColors }) {
+  const tokens = deriveBrandTokens(colors)
+  if (!tokens) {
+    return (
+      <p className="rounded-md border border-line bg-ivory px-3 py-2 text-sm text-ink">
+        Enter readable colors to see a preview.
+      </p>
+    )
+  }
+
+  return (
+    <div style={cssVariablesFor(tokens) as CSSProperties} className="rounded-panel border border-line bg-white p-3">
+      <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink">Workspace preview</p>
+      <div className="mt-3 overflow-hidden rounded-md bg-brand-deep p-4 text-white">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-accent-on-dark">Workspace</p>
+            <p className="mt-1 text-sm font-semibold">Dashboard</p>
+          </div>
+          <span className="rounded-md bg-accent px-3 py-1.5 text-xs font-bold text-on-accent">Accent</span>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <span className="rounded-md bg-brand px-3 py-2 text-xs font-semibold text-on-brand">Primary action</span>
+          <span className="rounded-md border border-white/20 px-3 py-2 text-xs font-semibold text-white/80">Secondary</span>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function SettingsScreen() {
   const navigate = useNavigate()
@@ -96,6 +150,10 @@ export function SettingsScreen() {
       invoice_prefix: 'INV',
     },
   })
+  const brandForm = useForm<BrandValues>({
+    resolver: zodResolver(brandSchema),
+    defaultValues: DEFAULT_BRAND_COLORS,
+  })
   const profileForm = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: { username: '', email: '', phone: '' },
@@ -126,6 +184,14 @@ export function SettingsScreen() {
   }, [settings.data, settingsForm])
 
   useEffect(() => {
+    if (!settings.data) return
+    brandForm.reset({
+      brand_primary_color: settings.data.brand_primary_color ?? DEFAULT_BRAND_COLORS.brand_primary_color,
+      brand_accent_color: settings.data.brand_accent_color ?? DEFAULT_BRAND_COLORS.brand_accent_color,
+    })
+  }, [settings.data, brandForm])
+
+  useEffect(() => {
     if (!user) return
     profileForm.reset({ username: user.username, email: user.email, phone: user.phone ?? '' })
   }, [user, profileForm])
@@ -153,6 +219,21 @@ export function SettingsScreen() {
       toast.notify('We could not save your settings.')
     }
   })
+
+  const saveBrandColors = async (values: BrandValues) => {
+    const colors = {
+      brand_primary_color: values.brand_primary_color.toUpperCase(),
+      brand_accent_color: values.brand_accent_color.toUpperCase(),
+    }
+    try {
+      await updateSettings.mutateAsync(colors)
+      toast.notify('Brand colors saved.')
+    } catch {
+      toast.notify('We could not save your brand colors.')
+    }
+  }
+
+  const onBrandSubmit = brandForm.handleSubmit(saveBrandColors)
 
   const onProfileSubmit = profileForm.handleSubmit(async (values) => {
     try {
@@ -233,6 +314,67 @@ export function SettingsScreen() {
     </Card>
   )
 
+  const watchedBrandColors: BrandColors = {
+    brand_primary_color: brandForm.watch('brand_primary_color'),
+    brand_accent_color: brandForm.watch('brand_accent_color'),
+  }
+  const brandCard = (
+    <Card
+      title="Brand appearance"
+      description="Choose colors that match your brand. Changes apply across this business."
+    >
+      <form noValidate onSubmit={onBrandSubmit} className="space-y-4">
+        <FormErrorSummary error={isOnline ? updateSettings.error : null} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <RhfColorField
+            name="brand_primary_color"
+            label="Primary color"
+            register={brandForm.register}
+            errors={brandForm.formState.errors}
+            currentValue={watchedBrandColors.brand_primary_color}
+            onChange={(value) =>
+              brandForm.setValue('brand_primary_color', value, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            helper="Used for workspace headers and primary actions."
+          />
+          <RhfColorField
+            name="brand_accent_color"
+            label="Accent color"
+            register={brandForm.register}
+            errors={brandForm.formState.errors}
+            currentValue={watchedBrandColors.brand_accent_color}
+            onChange={(value) =>
+              brandForm.setValue('brand_accent_color', value, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            helper="Used for highlights and secondary actions."
+          />
+        </div>
+        <BrandPreview colors={watchedBrandColors} />
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" loading={updateSettings.isPending} disabled={!isOnline}>
+            Save brand colors
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={!isOnline}
+            onClick={() => {
+              brandForm.reset(DEFAULT_BRAND_COLORS)
+              void saveBrandColors(DEFAULT_BRAND_COLORS)
+            }}
+          >
+            Reset to default
+          </Button>
+        </div>
+      </form>
+    </Card>
+  )
+
   const plan = subscription.data
   const subscriptionCard = (
     <Card
@@ -282,7 +424,7 @@ export function SettingsScreen() {
     <div className="space-y-5">
       <PageHeader
         title="Settings"
-        description="Business details, receipt settings, and your account profile."
+        description="Business details, brand colors, receipt settings, and your account profile."
         actions={
           <Button
             variant="secondary"
@@ -295,6 +437,7 @@ export function SettingsScreen() {
       {subscriptionCard}
       {isOnline ? <QueryState query={business} loadingLabel="Loading business details">{businessCard}</QueryState> : businessCard}
       {isOnline ? <QueryState query={settings} loadingLabel="Loading settings">{settingsCard}</QueryState> : settingsCard}
+      {isOnline ? <QueryState query={settings} loadingLabel="Loading brand colors">{brandCard}</QueryState> : brandCard}
       <Card title="Your profile">
         <form noValidate onSubmit={onProfileSubmit} className="space-y-4">
           <FormErrorSummary error={updateProfile.error} />

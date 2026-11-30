@@ -72,6 +72,8 @@ def test_business_settings_get_and_patch(auth_client, business):
             'tax_rate': '7.50',
             'invoice_prefix': 'BILL',
             'currency': 'USD',
+            'brand_primary_color': '#1E5A88',
+            'brand_accent_color': '#E2B45A',
         },
         format='json',
     )
@@ -80,8 +82,33 @@ def test_business_settings_get_and_patch(auth_client, business):
     assert settings.tax_enabled is True
     assert str(settings.tax_rate) == '7.50'
     assert settings.invoice_prefix == 'BILL'
+    assert settings.brand_primary_color == '#1E5A88'
+    assert settings.brand_accent_color == '#E2B45A'
+    assert response.data['brand_primary_color'] == '#1E5A88'
+    assert response.data['brand_accent_color'] == '#E2B45A'
     business.refresh_from_db()
     assert business.currency == 'USD'
+
+
+@pytest.mark.django_db
+def test_business_settings_validates_brand_colors(auth_client, business):
+    invalid_format = auth_client.patch(
+        '/api/businesses/settings/',
+        {'brand_primary_color': 'navy'},
+        format='json',
+    )
+    assert invalid_format.status_code == 400
+
+    low_contrast = auth_client.patch(
+        '/api/businesses/settings/',
+        {'brand_primary_color': '#777777', 'brand_accent_color': '#888888'},
+        format='json',
+    )
+    assert low_contrast.status_code == 400
+
+    settings = BusinessSettings.objects.get(business=business)
+    assert settings.brand_primary_color == '#142B4A'
+    assert settings.brand_accent_color == '#C9A45C'
 
 
 @pytest.mark.django_db

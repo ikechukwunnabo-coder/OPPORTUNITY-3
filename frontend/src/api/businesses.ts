@@ -33,8 +33,12 @@ export function useBusiness() {
   return useQuery({ queryKey: queryKeys.businesses.me(), queryFn: businessesApi.me })
 }
 
-export function useBusinessSettings() {
-  return useQuery({ queryKey: queryKeys.businesses.settings(), queryFn: businessesApi.settings })
+export function useBusinessSettings(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.businesses.settings(),
+    queryFn: businessesApi.settings,
+    enabled,
+  })
 }
 
 export function useSubscriptionStatus() {

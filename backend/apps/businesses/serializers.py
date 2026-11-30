@@ -2,6 +2,12 @@ from django.utils.text import slugify
 from rest_framework import serializers
 
 from apps.businesses.models import Business, BusinessSettings, SubscriptionPlan
+from apps.common.services import (
+    DEFAULT_BRAND_ACCENT,
+    DEFAULT_BRAND_PRIMARY,
+    normalize_hex_color,
+    validate_brand_colors as validate_brand_color_pair,
+)
 
 
 class BusinessSerializer(serializers.ModelSerializer):
@@ -62,6 +68,8 @@ class BusinessSettingsSerializer(serializers.ModelSerializer):
             'tax_rate',
             'receipt_footer',
             'invoice_prefix',
+            'brand_primary_color',
+            'brand_accent_color',
             'currency',
             'timezone',
         )
@@ -69,6 +77,33 @@ class BusinessSettingsSerializer(serializers.ModelSerializer):
 
     def validate_currency(self, value):
         return value.strip().upper()
+
+    def validate_brand_primary_color(self, value):
+        normalized = normalize_hex_color(value)
+        if normalized is None:
+            raise serializers.ValidationError('Enter a hex color such as #142B4A.')
+        return normalized
+
+    def validate_brand_accent_color(self, value):
+        normalized = normalize_hex_color(value)
+        if normalized is None:
+            raise serializers.ValidationError('Enter a hex color such as #C9A45C.')
+        return normalized
+
+    def validate(self, attrs):
+        primary = attrs.get(
+            'brand_primary_color',
+            getattr(self.instance, 'brand_primary_color', DEFAULT_BRAND_PRIMARY),
+        )
+        accent = attrs.get(
+            'brand_accent_color',
+            getattr(self.instance, 'brand_accent_color', DEFAULT_BRAND_ACCENT),
+        )
+        if validate_brand_color_pair(primary, accent) is None:
+            raise serializers.ValidationError(
+                'Choose readable colors with a clear difference between primary and accent.'
+            )
+        return attrs
 
     def update(self, instance, validated_data):
         currency = validated_data.pop('currency', None)

@@ -10,11 +10,11 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-navy text-white shadow-sm hover:bg-deep-navy',
-  secondary: 'border border-line bg-white text-navy shadow-sm hover:border-navy/40 hover:bg-ivory',
-  gold: 'bg-gold text-deep-navy shadow-sm hover:bg-[#B98F45]',
-  ghost: 'text-navy hover:bg-navy/5',
-  danger: 'bg-error text-white shadow-sm hover:bg-[#A83232]',
+  primary: 'bg-brand text-on-brand shadow-sm hover:bg-brand-deep',
+  secondary: 'border border-line bg-white text-brand shadow-sm hover:border-brand/40 hover:bg-ivory',
+  gold: 'bg-accent text-on-accent shadow-sm hover:brightness-95',
+  ghost: 'text-brand hover:bg-brand/5',
+  danger: 'bg-error text-white shadow-sm hover:brightness-95',
 }
 
 const sizes: Record<Size, string> = {
@@ -38,7 +38,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2 focus-visible:ring-offset-ivory active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep focus-visible:ring-offset-2 focus-visible:ring-offset-ivory active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     >
       {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : null}

@@ -60,7 +60,7 @@ erDiagram
 |---|---|---|---|
 | `User` | `accounts` | Email-based authentication and verification state. | Unique email, unique verification token, UUID PK, timestamps. |
 | `Business` | `businesses` | Tenant/root business record. | Unique slug, owner `PROTECT`, currency and timezone defaults. |
-| `BusinessSettings` | `businesses` | Low-stock threshold, tax and receipt preferences. | One-to-one with `Business`. |
+| `BusinessSettings` | `businesses` | Low-stock threshold, tax, receipt and brand color preferences. | One-to-one with `Business`; hex color fields default to navy/gold and are serializer-validated. |
 | `BusinessMembership` | `businesses` | User access and role within a business. | Unique `(business, user)`, active membership index. |
 | `SubscriptionPlan` | `businesses` | Plan catalogue and limits. | Unique code, decimal prices, JSON features. |
 | `SubscriptionRecord` | `businesses` | Business subscription state. | Plan `PROTECT`, status index, business/status index. |

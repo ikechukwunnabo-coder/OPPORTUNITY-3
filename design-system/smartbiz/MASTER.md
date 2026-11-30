@@ -19,18 +19,22 @@
 
 The pinned brand brief overrides the generated palette recommendation.
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary Navy | `#142B4A` | `--color-navy` |
-| Deep Navy | `#0B1F36` | `--color-deep-navy` |
+| Role | Default | CSS Variable |
+|------|---------|--------------|
+| Primary Navy | `#142B4A` | `--color-brand` |
+| Deep Navy | Derived from primary | `--color-brand-deep` |
 | Warm Ivory | `#F8F5EE` | `--color-ivory` |
-| Gold | `#C9A45C` | `--color-gold` |
+| Gold | `#C9A45C` | `--color-accent` |
+| Accent on dark | Derived from accent | `--color-accent-on-dark` |
+| Accent on light | Derived from accent | `--color-accent-on-light` |
+| On primary | Derived from primary | `--color-on-brand` |
+| On accent | Derived from accent | `--color-on-accent` |
 | White | `#FFFFFF` | `--color-white` |
 | Success | `#16834A` | `--color-success` |
 | Warning | `#D99A26` | `--color-warning` |
 | Error | `#C63C3C` | `--color-error` |
 
-**Color Notes:** Navy structure, ivory canvas, gold accents, semantic success/warning/error.
+**Color Notes:** Navy structure, ivory canvas, gold accents, semantic success/warning/error. Business owners can replace the primary and accent defaults from Settings; the client derives dark surfaces, accessible foregrounds and accent variants while the API rejects malformed, unreadable or indistinct pairs.
 
 ### Typography
 

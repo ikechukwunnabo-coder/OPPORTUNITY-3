@@ -44,6 +44,8 @@ export type BusinessSettings = {
   tax_rate: string
   receipt_footer: string
   invoice_prefix: string
+  brand_primary_color: string
+  brand_accent_color: string
   currency: string
   timezone: string
 }

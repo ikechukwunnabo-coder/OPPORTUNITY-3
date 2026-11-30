@@ -35,8 +35,10 @@ Phase 3 exposes the full SMARTBIZ REST API using Django REST Framework. All endp
 |---|---|---|
 | `POST` | `/api/businesses/register/` | Create business, settings and owner membership. |
 | `GET` | `/api/businesses/me/` | Current businesses and active memberships. |
-| `GET`, `PUT`, `PATCH` | `/api/businesses/settings/` | Business settings. |
+| `GET`, `PUT`, `PATCH` | `/api/businesses/settings/` | Business settings, including `brand_primary_color` and `brand_accent_color`. |
 | `GET` | `/api/businesses/subscription-plans/` | Available plans. |
+
+Brand colors must be six-digit hex values with readable foreground contrast and sufficient distinction between primary and accent. Writes are business-scoped through active membership.
 
 ## Products
 
